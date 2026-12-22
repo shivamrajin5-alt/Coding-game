@@ -70,7 +70,7 @@ export function GameSidebar({ activeView, onSelectView }: GameSidebarProps) {
       {/* Mobile / Tablet Compact Section Bar */}
       <nav
         aria-label="Game sections"
-        className="mb-4 flex gap-2 overflow-x-auto pb-1 lg:hidden"
+        className="cq-no-scrollbar mb-4 flex gap-2 overflow-x-auto pb-1 lg:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;

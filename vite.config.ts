@@ -27,7 +27,41 @@ export default defineConfig(() => {
           }
         },
       },
+      // Strips Tailwind v4 "in oklab" gradient interpolation hints so gradients
+      // render properly on older Android Chrome / Samsung Internet / iOS Safari.
+      {
+        name: 'legacy-gradient-compat',
+        enforce: 'post',
+        transform(code: string, id: string) {
+          if (!id.endsWith('.css') && !id.includes('index.css')) return null;
+          if (!code.includes(' in oklab')) return null;
+          return {
+            code: code.replace(/\s+in\s+oklab\b/g, ''),
+            map: null,
+          };
+        },
+        generateBundle(_options, bundle) {
+          for (const asset of Object.values(bundle)) {
+            if (asset.type === 'asset' && asset.fileName.endsWith('.css') && typeof asset.source === 'string') {
+              asset.source = asset.source.replace(/\s+in\s+oklab\b/g, '');
+            }
+          }
+        },
+      },
     ],
+    css: {
+      transformer: 'lightningcss',
+      lightningcss: {
+        targets: {
+          chrome: 90 << 16,
+          safari: 14 << 16,
+          firefox: 90 << 16,
+        },
+      },
+    },
+    build: {
+      cssTarget: ['chrome90', 'safari14', 'firefox90'],
+    },
     // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
     optimizeDeps: {

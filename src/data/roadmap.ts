@@ -24,7 +24,7 @@ export const ROADMAP_LEVELS: RoadmapLevel[] = [
     difficulty: 'Beginner',
     estimatedMinutes: 20,
     xpReward: 1100,
-    status: 'active',
+    status: 'locked',
     topics: ['int, float, char, double', 'Constants & naming rules', 'Format specifiers & swap logic'],
     specialChallenge: '3-Round Memory Vault Boss',
   },

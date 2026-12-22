@@ -138,6 +138,14 @@ export function isStageUnlocked(stage: StageId, completedStages: StageId[]): boo
   return completedStages.includes((stage - 1) as StageId);
 }
 
+export function isLevel1Completed(progress: PlayerProgress): boolean {
+  return Boolean(progress.bossDefeated || progress.level1CompletedStages.includes(5));
+}
+
+export function isLevel2Unlocked(progress: PlayerProgress): boolean {
+  return isLevel1Completed(progress);
+}
+
 export function getNextStage(current: StageId): StageId {
   if (current >= 5) return 5;
   return (current + 1) as StageId;

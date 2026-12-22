@@ -19,6 +19,7 @@ import {
   didRankUp,
   getLevel2State,
   getPlayerCoins,
+  isLevel2Unlocked,
   isStageUnlocked,
   loadProgress,
   markLevel2StageCompleted,
@@ -44,7 +45,9 @@ export default function App() {
   const [activeView, setActiveView] = useState<AppView>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('autostart') === '2') return 'level2';
+      if (params.get('autostart') === '2') {
+        return isLevel2Unlocked(loadProgress()) ? 'level2' : 'hub';
+      }
       if (params.get('autostart') === '1') return 'level1';
     }
     return 'hub';
@@ -99,6 +102,7 @@ export default function App() {
   }
 
   const l2State = getLevel2State(progress);
+  const level2Unlocked = isLevel2Unlocked(progress);
 
   // Level 1 Navigation & Handlers
   function handleEnterLevel1(stage?: StageId) {
@@ -228,6 +232,11 @@ export default function App() {
 
   // Level 2 Navigation & Handlers
   function handleEnterLevel2(stage?: StageId) {
+    if (!isLevel2Unlocked(progress)) {
+      triggerSound('wrong');
+      showToast('Complete Level 1 first to unlock Level 2!');
+      return;
+    }
     triggerSound('click');
     const target = stage && isStageUnlocked(stage, l2State.completedStages) ? stage : 1;
     setActiveL2Stage(target);
@@ -239,6 +248,7 @@ export default function App() {
   }
 
   function handleSelectL2Stage(stage: StageId) {
+    if (!isLevel2Unlocked(progress)) return;
     if (!isStageUnlocked(stage, l2State.completedStages)) return;
     setActiveL2Stage(stage);
     setProgress((prev) => ({
@@ -457,12 +467,12 @@ export default function App() {
           {activeView === 'map' && (
             <div className="animate-cq-fade-up">
               <QuestMapBoard
-                level1Completed={progress.bossDefeated}
+                level1Completed={level2Unlocked}
                 level2Completed={l2State.bossDefeated}
                 selectedLevelNumber={selectedMapLevel}
                 onSelectLevel={setSelectedMapLevel}
                 onPlayLevel1={() =>
-                  handleEnterLevel1(progress.bossDefeated ? 1 : nextIncompleteL1Stage)
+                  handleEnterLevel1(level2Unlocked ? 1 : nextIncompleteL1Stage)
                 }
                 onPlayLevel2={() =>
                   handleEnterLevel2(l2State.bossDefeated ? 1 : nextIncompleteL2Stage)
@@ -485,7 +495,7 @@ export default function App() {
               progress={progress}
               onResetProgress={handleResetProgress}
               onBackToLevel1={() =>
-                progress.bossDefeated
+                level2Unlocked
                   ? handleEnterLevel2(activeL2Stage)
                   : handleEnterLevel1(activeStage)
               }
@@ -535,7 +545,7 @@ export default function App() {
             />
           )}
 
-          {activeView === 'level2' && (
+          {activeView === 'level2' && level2Unlocked && (
             <Level1Arena
               key="arena-l2"
               content={LEVEL2_CONTENT}

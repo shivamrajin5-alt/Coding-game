@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { LEVEL1_CODING_CHALLENGES } from '../data/level1';
 import { LEVEL2_CODING_CHALLENGES, LEVEL2_MCQS } from '../data/level2';
-import { getLevel2State, isStageUnlocked } from '../game/questLogic';
+import { getLevel2State, isLevel2Unlocked, isStageUnlocked } from '../game/questLogic';
 import type { LevelId, PlayerProgress, StageId } from '../types/quest';
 
 interface PracticeArenaProps {
@@ -18,8 +18,9 @@ interface PracticeArenaProps {
 }
 
 export function PracticeArena({ progress, onLaunchStage }: PracticeArenaProps) {
+  const level2Unlocked = isLevel2Unlocked(progress);
   const [selectedLevel, setSelectedLevel] = useState<LevelId>(
-    progress.bossDefeated ? 2 : 1
+    level2Unlocked ? 2 : 1
   );
 
   const l2 = getLevel2State(progress);
@@ -159,22 +160,36 @@ export function PracticeArena({ progress, onLaunchStage }: PracticeArenaProps) {
             type="button"
             aria-selected={selectedLevel === 2}
             onClick={() => setSelectedLevel(2)}
-            className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
               selectedLevel === 2
                 ? 'bg-amber-500 text-slate-950'
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Level 2: Variables
+            {!level2Unlocked && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+            <span>Level 2: Variables</span>
           </button>
         </div>
       </div>
 
+      {selectedLevel === 2 && !level2Unlocked && (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-100"
+        >
+          <Lock className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+          <span>
+            Level 2 is locked. Complete all stages of Level 1 (including the Boss Battle) to unlock Level 2 drills.
+          </span>
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2">
         {drills.map((drill) => {
           const Icon = drill.icon;
-          const unlocked = isStageUnlocked(drill.stage, completedStages);
-          const done = completedStages.includes(drill.stage);
+          const levelAccessOk = selectedLevel === 2 ? level2Unlocked : true;
+          const unlocked = levelAccessOk && isStageUnlocked(drill.stage, completedStages);
+          const done = levelAccessOk && completedStages.includes(drill.stage);
 
           return (
             <article
@@ -220,7 +235,11 @@ export function PracticeArena({ progress, onLaunchStage }: PracticeArenaProps) {
                 ) : (
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
                     <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Complete Stage {drill.stage - 1} first</span>
+                    <span>
+                      {selectedLevel === 2 && !level2Unlocked
+                        ? 'Complete Level 1 first'
+                        : `Complete Stage ${drill.stage - 1} first`}
+                    </span>
                   </span>
                 )}
               </div>

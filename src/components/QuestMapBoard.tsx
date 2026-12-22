@@ -148,8 +148,8 @@ function getNodeState(
     return level1Completed ? 'completed' : 'active';
   }
   if (level.number === 2) {
-    if (level2Completed) return 'completed';
-    return level1Completed ? 'active' : 'unlocked-next';
+    if (!level1Completed) return 'locked';
+    return level2Completed ? 'completed' : 'active';
   }
   if (level.number === 3 && level2Completed) {
     return 'unlocked-next';
@@ -613,7 +613,7 @@ export function QuestMapBoard({
                 onClick={() => onSelectLevel(level.number)}
                 onDoubleClick={() => {
                   if (level.number === 1) onPlayLevel1();
-                  if (level.number === 2) onPlayLevel2();
+                  if (level.number === 2 && level1Completed) onPlayLevel2();
                 }}
                 style={{
                   left: `${(pos.x / MAP_W) * 100}%`,
@@ -910,7 +910,7 @@ export function QuestMapBoard({
               <span>{level1Completed ? 'Replay Level 1' : 'Enter Level 1'}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
-          ) : selectedLevel.number === 2 ? (
+          ) : selectedLevel.number === 2 && level1Completed ? (
             <button
               type="button"
               onClick={onPlayLevel2}
@@ -920,6 +920,11 @@ export function QuestMapBoard({
               <span>{level2Completed ? 'Replay Level 2' : 'Enter Level 2'}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
+          ) : selectedLevel.number === 2 ? (
+            <span className="inline-flex items-center gap-2 rounded-xl border border-slate-400/20 bg-slate-800/80 px-5 py-3 text-sm font-semibold text-slate-400">
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              <span>Locked · Complete Level 1 first</span>
+            </span>
           ) : selectedState === 'unlocked-next' ? (
             <span className="inline-flex items-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/15 px-5 py-3 text-sm font-semibold text-sky-200">
               <span>Unlocked · Content Coming Soon</span>

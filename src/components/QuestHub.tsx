@@ -16,6 +16,7 @@ import {
   getLevel2State,
   getPlayerCoins,
   getPlayerRank,
+  isLevel2Unlocked,
   isStageUnlocked,
 } from '../game/questLogic';
 import type { LevelId, PlayerProgress, StageId } from '../types/quest';
@@ -35,18 +36,19 @@ export function QuestHub({
 }: QuestHubProps) {
   const rank = getPlayerRank(progress.xp);
   const coins = getPlayerCoins(progress);
-  const level1Done = progress.bossDefeated;
+  const level1Done = isLevel2Unlocked(progress);
   const l2 = getLevel2State(progress);
   const level2Done = l2.bossDefeated;
 
   const [focusedLevel, setFocusedLevel] = useState<LevelId>(level1Done ? 2 : 1);
+  const effectiveFocusedLevel: LevelId = level1Done ? focusedLevel : 1;
 
   const l1CompletedCount = progress.level1CompletedStages.length;
   const l2CompletedCount = l2.completedStages.length;
 
-  const activeStages = focusedLevel === 2 ? LEVEL2_STAGE_META : STAGE_META;
+  const activeStages = effectiveFocusedLevel === 2 ? LEVEL2_STAGE_META : STAGE_META;
   const activeCompleted =
-    focusedLevel === 2 ? l2.completedStages : progress.level1CompletedStages;
+    effectiveFocusedLevel === 2 ? l2.completedStages : progress.level1CompletedStages;
   const activeCompletedCount = activeCompleted.length;
   const activePct = Math.round((activeCompletedCount / activeStages.length) * 100);
   const nextIncompleteStage: StageId =
@@ -62,7 +64,7 @@ export function QuestHub({
     )?.id ?? 1;
 
   function launchFocusedLevel(stage?: StageId) {
-    if (focusedLevel === 2) {
+    if (effectiveFocusedLevel === 2 && level1Done) {
       onEnterLevel2(stage);
     } else {
       onEnterLevel1(stage);
@@ -205,15 +207,15 @@ export function QuestHub({
           </div>
           <div>
             <p className="text-xs font-semibold text-amber-300">
-              {focusedLevel === 2 ? 'New · Playable Level' : 'Active Level'}
+              {effectiveFocusedLevel === 2 ? 'Unlocked · Playable Level' : 'Active Level'}
             </p>
             <h2 className="font-display text-lg font-bold text-white sm:text-xl">
-              {focusedLevel === 2
+              {effectiveFocusedLevel === 2
                 ? `Level 2: ${ROADMAP_LEVELS[1].title}`
                 : `Level 1: ${ROADMAP_LEVELS[0].title}`}
             </h2>
             <p className="text-sm text-slate-400">
-              {focusedLevel === 2
+              {effectiveFocusedLevel === 2
                 ? 'Master int, float, char, double, constants, and a 3-round boss battle.'
                 : 'Learn how C began at Bell Labs and write your very first C program.'}
             </p>
@@ -225,20 +227,20 @@ export function QuestHub({
           onClick={() => launchFocusedLevel(nextIncompleteStage)}
           className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-lime-300/60 bg-gradient-to-b from-lime-400 to-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-[0_8px_22px_-6px_rgba(34,197,94,0.65)] transition-all hover:-translate-y-0.5 hover:from-lime-300 hover:to-emerald-400"
         >
-          <span>{focusedLevel === 2 ? (level2Done ? 'Replay Level 2' : 'Go to Level 2') : (level1Done ? 'Replay Level 1' : 'Go to Level 1')}</span>
+          <span>{effectiveFocusedLevel === 2 ? (level2Done ? 'Replay Level 2' : 'Go to Level 2') : (level1Done ? 'Replay Level 1' : 'Go to Level 1')}</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </section>
 
       {/* Level 1 / Level 2 Stage Strip with Switcher */}
-      <section aria-label={`Level ${focusedLevel} stages`} className="pt-1">
+      <section aria-label={`Level ${effectiveFocusedLevel} stages`} className="pt-1">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
           <div className="flex items-center gap-1.5 rounded-lg border border-slate-400/15 bg-[#0D1732] p-1">
             <button
               type="button"
               onClick={() => setFocusedLevel(1)}
               className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
-                focusedLevel === 1
+                effectiveFocusedLevel === 1
                   ? 'bg-amber-500 text-slate-950'
                   : 'text-slate-300 hover:text-white'
               }`}
@@ -247,14 +249,19 @@ export function QuestHub({
             </button>
             <button
               type="button"
-              onClick={() => setFocusedLevel(2)}
-              className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
-                focusedLevel === 2
-                  ? 'bg-amber-500 text-slate-950'
-                  : 'text-slate-300 hover:text-white'
+              disabled={!level1Done}
+              title={level1Done ? 'View Level 2 stages' : 'Complete Level 1 to unlock Level 2'}
+              onClick={() => level1Done && setFocusedLevel(2)}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                !level1Done
+                  ? 'cursor-not-allowed text-slate-500 opacity-75'
+                  : effectiveFocusedLevel === 2
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'text-slate-300 hover:text-white'
               }`}
             >
-              Level 2 ({l2CompletedCount}/5)
+              {!level1Done && <Lock className="h-3 w-3" aria-hidden="true" />}
+              <span>Level 2 ({l2CompletedCount}/5)</span>
             </button>
           </div>
           <span className="font-mono tabular-nums text-slate-200">
@@ -267,7 +274,7 @@ export function QuestHub({
             const unlocked = isStageUnlocked(stage.id, activeCompleted);
             return (
               <button
-                key={`${focusedLevel}-${stage.id}`}
+                key={`${effectiveFocusedLevel}-${stage.id}`}
                 type="button"
                 disabled={!unlocked}
                 onClick={() => launchFocusedLevel(stage.id)}

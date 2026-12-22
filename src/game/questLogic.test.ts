@@ -17,6 +17,8 @@ import {
   getLevel2State,
   getPlayerCoins,
   getPlayerRank,
+  isLevel1Completed,
+  isLevel2Unlocked,
   isStageUnlocked,
   markLevel2StageCompleted,
   markStageCompleted,
@@ -298,3 +300,25 @@ test('level 2 puzzles, progression, and beginner-friendly 3-round boss flow tota
   const repeated = markLevel2StageCompleted(afterL2S1, 1, 150, 'l2_video_explorer');
   assert.equal(repeated.xp, 150);
 });
+
+test('Level 2 stays strictly locked until Level 1 is completed', () => {
+  assert.equal(isLevel1Completed(DEFAULT_PROGRESS), false);
+  assert.equal(isLevel2Unlocked(DEFAULT_PROGRESS), false);
+
+  const partialL1 = {
+    ...DEFAULT_PROGRESS,
+    level1CompletedStages: [1, 2, 3, 4] as (1 | 2 | 3 | 4)[],
+    bossDefeated: false,
+  };
+  assert.equal(isLevel1Completed(partialL1), false);
+  assert.equal(isLevel2Unlocked(partialL1), false);
+
+  const completedL1 = {
+    ...DEFAULT_PROGRESS,
+    level1CompletedStages: [1, 2, 3, 4, 5] as (1 | 2 | 3 | 4 | 5)[],
+    bossDefeated: true,
+  };
+  assert.equal(isLevel1Completed(completedL1), true);
+  assert.equal(isLevel2Unlocked(completedL1), true);
+});
+
