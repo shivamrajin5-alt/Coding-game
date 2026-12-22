@@ -1,0 +1,233 @@
+import { useState } from 'react';
+import {
+  ArrowRight,
+  Code2,
+  HelpCircle,
+  Lock,
+  Puzzle,
+  Swords,
+} from 'lucide-react';
+import { LEVEL1_CODING_CHALLENGES } from '../data/level1';
+import { LEVEL2_CODING_CHALLENGES, LEVEL2_MCQS } from '../data/level2';
+import { getLevel2State, isStageUnlocked } from '../game/questLogic';
+import type { LevelId, PlayerProgress, StageId } from '../types/quest';
+
+interface PracticeArenaProps {
+  progress: PlayerProgress;
+  onLaunchStage: (level: LevelId, stage: StageId) => void;
+}
+
+export function PracticeArena({ progress, onLaunchStage }: PracticeArenaProps) {
+  const [selectedLevel, setSelectedLevel] = useState<LevelId>(
+    progress.bossDefeated ? 2 : 1
+  );
+
+  const l2 = getLevel2State(progress);
+  const completedStages =
+    selectedLevel === 2 ? l2.completedStages : progress.level1CompletedStages;
+
+  const drills: {
+    stage: StageId;
+    title: string;
+    description: string;
+    stat: string;
+    xp: number;
+    icon: typeof HelpCircle;
+    accent: string;
+  }[] =
+    selectedLevel === 1
+      ? [
+          {
+            stage: 2,
+            title: 'Knowledge Check Quiz',
+            description:
+              'Test your grasp of C history, Bell Labs, UNIX, ANSI C, and basic syntax across 8 MCQs.',
+            stat: `Best: ${progress.quizBestScore}/8`,
+            xp: 200,
+            icon: HelpCircle,
+            accent: 'bg-sky-500/15 text-sky-300 border-sky-400/30',
+          },
+          {
+            stage: 3,
+            title: 'C Coding Lab',
+            description:
+              'Write, compile-check, and run 3 beginner C programs including Hello C, variables, and newlines.',
+            stat: `${progress.solvedChallenges.length}/${LEVEL1_CODING_CHALLENGES.length} solved`,
+            xp: 275,
+            icon: Code2,
+            accent: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
+          },
+          {
+            stage: 4,
+            title: 'Code & Timeline Puzzles',
+            description:
+              'Arrange the history of C from 1960s binary to ANSI C (1989) and assemble a working C program.',
+            stat: `${(progress.timelinePuzzleSolved ? 1 : 0) + (progress.codePuzzleSolved ? 1 : 0)}/2 cleared`,
+            xp: 200,
+            icon: Puzzle,
+            accent: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
+          },
+          {
+            stage: 5,
+            title: 'Boss Battle Arena',
+            description:
+              'Defeat The Binary Sentinel across 3 rounds: Predict the Output, Find the Bug, and Code Detective.',
+            stat: progress.bossDefeated ? 'Defeated' : 'Not defeated',
+            xp: 80,
+            icon: Swords,
+            accent: 'bg-rose-500/15 text-rose-300 border-rose-400/30',
+          },
+        ]
+      : [
+          {
+            stage: 2,
+            title: 'Mixed Easy / Medium / Hard Quiz',
+            description:
+              'Solve 9 interleaved MCQs covering declarations, garbage values, ASCII, overflow, casting, and scope.',
+            stat: `Best: ${l2.quizBestScore}/${LEVEL2_MCQS.length}`,
+            xp: 270,
+            icon: HelpCircle,
+            accent: 'bg-sky-500/15 text-sky-300 border-sky-400/30',
+          },
+          {
+            stage: 3,
+            title: 'Variables Coding Lab',
+            description:
+              'Practice explicit type casting (Medium), float formatting (Easy), and the two-glass swap (Hard).',
+            stat: `${l2.solvedChallenges.length}/${LEVEL2_CODING_CHALLENGES.length} solved`,
+            xp: 300,
+            icon: Code2,
+            accent: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
+          },
+          {
+            stage: 4,
+            title: 'Data Sizes & Swap Puzzles',
+            description:
+              'Sort C data types from 1 byte to 8 bytes and assemble the 6-line swap algorithm in exact order.',
+            stat: `${(l2.timelinePuzzleSolved ? 1 : 0) + (l2.codePuzzleSolved ? 1 : 0)}/2 cleared`,
+            xp: 200,
+            icon: Puzzle,
+            accent: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
+          },
+          {
+            stage: 5,
+            title: 'Tricky Vault Boss Arena',
+            description:
+              'Outsmart The Memory Vault Warden across 3 logical rounds: shadowing, swap bugs, and division traps.',
+            stat: l2.bossDefeated ? 'Defeated' : 'Not defeated',
+            xp: 80,
+            icon: Swords,
+            accent: 'bg-rose-500/15 text-rose-300 border-rose-400/30',
+          },
+        ];
+
+  return (
+    <section aria-labelledby="practice-heading" className="animate-cq-fade-up space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-400/15 pb-5">
+        <div>
+          <p className="text-xs font-medium text-sky-300">
+            Level {selectedLevel} · Hands-On Drills
+          </p>
+          <h1 id="practice-heading" className="font-display mt-1.5 text-3xl font-bold text-white">
+            Practice Arena
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-sm text-slate-400">
+            Sharpen your C programming skills by replaying unlocked quizzes, coding challenges, puzzles, and boss battles.
+          </p>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Choose level drills"
+          className="flex gap-1 rounded-xl border border-slate-400/20 bg-[#0D1732] p-1"
+        >
+          <button
+            role="tab"
+            type="button"
+            aria-selected={selectedLevel === 1}
+            onClick={() => setSelectedLevel(1)}
+            className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+              selectedLevel === 1
+                ? 'bg-amber-500 text-slate-950'
+                : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            Level 1: History
+          </button>
+          <button
+            role="tab"
+            type="button"
+            aria-selected={selectedLevel === 2}
+            onClick={() => setSelectedLevel(2)}
+            className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+              selectedLevel === 2
+                ? 'bg-amber-500 text-slate-950'
+                : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            Level 2: Variables
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {drills.map((drill) => {
+          const Icon = drill.icon;
+          const unlocked = isStageUnlocked(drill.stage, completedStages);
+          const done = completedStages.includes(drill.stage);
+
+          return (
+            <article
+              key={`${selectedLevel}-${drill.stage}`}
+              className={`flex flex-col justify-between rounded-2xl border p-5 transition-all duration-150 ${
+                unlocked
+                  ? 'border-indigo-300/20 bg-gradient-to-b from-[#152447]/95 to-[#0E1832]/95 hover:border-amber-400/45'
+                  : 'border-slate-400/12 bg-[#0C1324]/80 opacity-80'
+              }`}
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl border ${drill.accent}`}>
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <span className="font-mono text-xs tabular-nums text-amber-300">
+                    +{drill.xp} XP
+                  </span>
+                </div>
+
+                <h2 className="font-display mt-4 text-lg font-bold text-white">
+                  {drill.title}
+                </h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
+                  {drill.description}
+                </p>
+              </div>
+
+              <div className="mt-5 flex items-center justify-between border-t border-slate-400/12 pt-3.5">
+                <span className="font-mono text-xs tabular-nums text-slate-300">
+                  {drill.stat}
+                </span>
+
+                {unlocked ? (
+                  <button
+                    type="button"
+                    onClick={() => onLaunchStage(selectedLevel, drill.stage)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400"
+                  >
+                    <span>{done ? 'Replay' : 'Start Drill'}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Complete Stage {drill.stage - 1} first</span>
+                  </span>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
