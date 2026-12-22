@@ -18,7 +18,7 @@ function createAiClient(apiKey: string) {
   });
 }
 
-const SYSTEM_INSTRUCTION = `You are "Ritchie AI", the friendly mentor inside C QUEST, a gamified C programming learning platform for absolute beginners.
+const SYSTEM_INSTRUCTION = `You are "Ritchie AI", the friendly mentor inside CodeVerse, a gamified C programming learning platform for absolute beginners.
 Guidelines:
 - Respond in simple, clear, encouraging English (keep all programming terms and code precise).
 - Keep answers short, practical, and easy to scan (3-6 lines max, with a tiny C code snippet only when helpful).
@@ -177,7 +177,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`C QUEST server running at http://localhost:${PORT}`);
+    console.log(`CodeVerse server running at http://localhost:${PORT}`);
   });
 }
 

@@ -426,7 +426,7 @@ export default function App() {
       ? `Level 2: Variables & Data Types — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
       : activeView === 'level1' && activeStageMeta
         ? `Level 1: History of C — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
-        : 'C QUEST Dashboard — Level 1 & Level 2';
+        : 'CodeVerse Dashboard — Level 1 & Level 2';
 
   return (
     <div className="min-h-screen text-slate-100">

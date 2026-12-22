@@ -20,28 +20,14 @@ export function TopNav({ progress, onGoHome, onOpenAi }: TopNavProps) {
           onClick={onGoHome}
           className="font-display flex shrink-0 items-center gap-2.5 whitespace-nowrap text-lg font-bold tracking-tight text-slate-50 transition-colors hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400"
         >
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            className="shrink-0"
-          >
-            <path
-              d="M12 2L20.5 6.9V17.1L12 22L3.5 17.1V6.9L12 2Z"
-              fill="#152852"
-              stroke="#38BDF8"
-              strokeWidth="1.75"
-            />
-            <path
-              d="M15.2 9.4C14.4 8.5 13.3 8 12 8C9.8 8 8 9.8 8 12C8 14.2 9.8 16 12 16C13.3 16 14.4 15.5 15.2 14.6"
-              stroke="#FBBF24"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>C QUEST</span>
+          <img
+            src="/assets/aistudio/CodeVerse_Cosmic_Tech_Logo_4b51faee.png"
+            alt="CodeVerse logo"
+            width={40}
+            height={40}
+            className="h-10 w-10 shrink-0 rounded-xl border border-sky-400/40 bg-[#050B1A] object-cover shadow-[0_0_16px_rgba(56,189,248,0.28)]"
+          />
+          <span>CodeVerse</span>
         </button>
 
         {/* Right: Compact Game Currency Readouts + Ask AI */}
