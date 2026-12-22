@@ -56,7 +56,8 @@ async function startServer() {
 
   app.post('/api/doubt', async (req, res) => {
     try {
-      const apiKey = process.env.GEMINI_API_KEY?.trim();
+      const rawKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+      const apiKey = rawKey.trim().replace(/^["']|["']$/g, '');
       if (!apiKey || apiKey === 'MY GEMINI API KEY') {
         return res.status(503).json({
           error: 'AI Mentor is not configured yet. Please select a Gemini API key in Settings > Secrets.',
@@ -153,7 +154,8 @@ async function startServer() {
   });
 
   app.get('/api/health', (_req, res) => {
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const rawKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+    const apiKey = rawKey.trim().replace(/^["']|["']$/g, '');
     res.json({ ok: true, hasAiKey: Boolean(apiKey && apiKey !== 'MY GEMINI API KEY') });
   });
 

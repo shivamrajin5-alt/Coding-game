@@ -69,7 +69,9 @@ export function AiMentorDrawer({ open, stageContext, onClose }: AiMentorDrawerPr
 
       const data = (await response.json().catch(() => ({}))) as { answer?: string; error?: string };
       if (!response.ok || !data.answer) {
-        throw new Error(data.error || 'Could not get a reply from the mentor.');
+        throw new Error(
+          data.error || `Could not get a reply from the mentor (HTTP ${response.status}).`
+        );
       }
 
       setMessages((prev) => [...prev, { role: 'model', text: data.answer! }]);
