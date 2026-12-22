@@ -25,8 +25,8 @@ export const ROADMAP_LEVELS: RoadmapLevel[] = [
     estimatedMinutes: 20,
     xpReward: 1100,
     status: 'active',
-    topics: ['int, float, char, double', 'Constants, scope & overflow', 'Type casting & swap logic'],
-    specialChallenge: 'Tricky 3-Round Memory Vault Boss',
+    topics: ['int, float, char, double', 'Constants & naming rules', 'Format specifiers & swap logic'],
+    specialChallenge: '3-Round Memory Vault Boss',
   },
   {
     number: 3,
@@ -262,15 +262,15 @@ export const LEVEL2_BADGES: AchievementBadge[] = [
   {
     id: 'l2_type_scholar',
     title: 'Data Type Tactician',
-    description: 'Scored 7/9 or higher on the mixed Easy, Medium & Hard quiz.',
+    description: 'Scored 7/9 or higher on the Easy & Medium variables quiz.',
     xpBonus: 200,
     unlockedWhen: 'Score 7/9+ in Level 2 · Stage 2',
     level: 2,
   },
   {
     id: 'l2_code_alchemist',
-    title: 'Type Cast Specialist',
-    description: 'Passed float formatting, explicit type casting, and the two-glass swap.',
+    title: 'Variable Specialist',
+    description: 'Passed integer scoring, float formatting, and the guided two-glass swap.',
     xpBonus: 300,
     unlockedWhen: 'Solve all 3 coding challenges in Level 2 · Stage 3',
     level: 2,
@@ -286,7 +286,7 @@ export const LEVEL2_BADGES: AchievementBadge[] = [
   {
     id: 'l2_vault_breaker',
     title: 'Level 2 Champion',
-    description: 'Outsmarted The Memory Vault Warden across all 3 tricky logic rounds.',
+    description: 'Defeated The Memory Vault Warden across all 3 boss rounds.',
     xpBonus: 80,
     unlockedWhen: 'Defeat the Level 2 Boss in Stage 5',
     level: 2,

@@ -82,7 +82,7 @@ export function QuestHub({
               Ready to continue your C journey?
             </h1>
             <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
-              Learn C programming step by step through animated lessons, mixed Easy/Medium/Hard quizzes, hands-on coding labs, puzzles, and boss battles.
+              Learn C programming step by step through animated lessons, beginner-friendly Easy &amp; Medium quizzes, hands-on coding labs, puzzles, and boss battles.
             </p>
           </div>
 
@@ -214,7 +214,7 @@ export function QuestHub({
             </h2>
             <p className="text-sm text-slate-400">
               {focusedLevel === 2
-                ? 'Master int, float, char, overflow, type casting, and a tricky 3-round boss battle.'
+                ? 'Master int, float, char, double, constants, and a 3-round boss battle.'
                 : 'Learn how C began at Bell Labs and write your very first C program.'}
             </p>
           </div>

@@ -129,6 +129,7 @@ export const LEVEL1_KEY_NOTES: ConceptNote[] = [
 export const LEVEL1_MCQS: McqQuestion[] = [
   {
     id: 'mcq-1',
+    difficulty: 'Easy',
     question: 'Who developed the C programming language and in which year?',
     options: [
       'Ken Thompson, 1970',
@@ -142,6 +143,7 @@ export const LEVEL1_MCQS: McqQuestion[] = [
   },
   {
     id: 'mcq-2',
+    difficulty: 'Easy',
     question: 'At which research lab was the C language created?',
     options: ['MIT Media Lab', 'Bell Labs', 'CERN Lab', 'Xerox PARC'],
     correctIndex: 1,
@@ -150,6 +152,7 @@ export const LEVEL1_MCQS: McqQuestion[] = [
   },
   {
     id: 'mcq-3',
+    difficulty: 'Easy',
     question: 'Who created the "B language" that came right before C?',
     options: ['Dennis Ritchie', 'Linus Torvalds', 'Ken Thompson', 'Alan Turing'],
     correctIndex: 2,
@@ -158,6 +161,7 @@ export const LEVEL1_MCQS: McqQuestion[] = [
   },
   {
     id: 'mcq-4',
+    difficulty: 'Easy',
     question: 'Which famous operating system was rewritten in C in 1973?',
     options: ['Windows 95', 'macOS', 'UNIX', 'Android'],
     correctIndex: 2,
@@ -166,7 +170,8 @@ export const LEVEL1_MCQS: McqQuestion[] = [
   },
   {
     id: 'mcq-5',
-    question: 'In which year was the ANSI C universal standard released?',
+    difficulty: 'Medium',
+    question: 'In which year did the ANSI C standard set the universal rules for C?',
     options: ['1972', '1978', '1989', '1999'],
     correctIndex: 2,
     explanation: 'The K&R book arrived in 1978, and the ANSI C standard became the universal rulebook in 1989.',
@@ -174,10 +179,11 @@ export const LEVEL1_MCQS: McqQuestion[] = [
   },
   {
     id: 'mcq-6',
+    difficulty: 'Medium',
     question: 'Why is C called a "Middle-Level Language"?',
     options: [
       'Because it is only for school students',
-      'Because it bridges low-level hardware control and human readability',
+      'Because it combines low-level hardware control with human-readable code',
       'Because it is written only in 0s and 1s',
       'Because it was discontinued after 1970',
     ],
@@ -187,14 +193,16 @@ export const LEVEL1_MCQS: McqQuestion[] = [
   },
   {
     id: 'mcq-7',
+    difficulty: 'Easy',
     question: 'Which header file is required to use printf() in a C program?',
     options: ['#include <math.h>', '#include <stdio.h>', '#include <time.h>', '#include <print.h>'],
     correctIndex: 1,
-    explanation: 'stdio.h (Standard Input Output) provides standard input/output tools like printf().',
+    explanation: 'stdio.h (Standard Input Output) provides standard output functions like printf().',
     xp: 25,
   },
   {
     id: 'mcq-8',
+    difficulty: 'Easy',
     question: 'What does "return 0;" at the end of main() mean?',
     options: [
       'An error occurred in the program',
@@ -211,10 +219,11 @@ export const LEVEL1_MCQS: McqQuestion[] = [
 export const LEVEL1_CODING_CHALLENGES: CodingChallenge[] = [
   {
     id: 'c-hello',
+    difficulty: 'Easy',
     title: 'Challenge 1: Your First Hello C',
     prompt:
       'Write a complete 5-line C program that prints exactly "Hello C" on the screen. Remember: header file, int main(), curly braces, printf, semicolon, and return 0;.',
-    hint: 'Add `printf("Hello C");` inside `main()` and do not forget the ending `;`.',
+    hint: 'Add printf("Hello C"); inside main() and do not forget the ending ;.',
     starterCode: `#include <stdio.h>
 
 int main() {
@@ -236,10 +245,11 @@ int main() {
   },
   {
     id: 'c-year',
+    difficulty: 'Easy',
     title: 'Challenge 2: The Birth Year Variable',
     prompt:
-      'Create an integer variable `int year = 1972;` and use `printf("%d", year);` to display `1972` on the screen.',
-    hint: 'Change `0` to `1972` in `int year = 1972;`. The `%d` specifier prints the integer value.',
+      'Create an integer variable int year = 1972; and use printf("%d", year); to display 1972 on the screen.',
+    hint: 'Change 0 to 1972 in int year = 1972;. The %d specifier prints the integer value.',
     starterCode: `#include <stdio.h>
 
 int main() {
@@ -263,10 +273,11 @@ int main() {
   },
   {
     id: 'c-newline',
+    difficulty: 'Medium',
     title: 'Challenge 3: Two-Line Tribute (\\n)',
     prompt:
-      'Use the newline escape sequence `\\n` to print two lines:\nLine 1: C Language\nLine 2: Dennis Ritchie',
-    hint: 'Try `printf("C Language\\nDennis Ritchie");` or use two `printf` statements with `\\n` in between.',
+      'Use the newline escape sequence \\n to print two lines:\nLine 1: C Language\nLine 2: Dennis Ritchie',
+    hint: 'Try printf("C Language\\nDennis Ritchie"); or use two printf statements with \\n in between.',
     starterCode: `#include <stdio.h>
 
 int main() {
@@ -382,6 +393,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
   {
     id: 'boss-r1',
     phase: 1,
+    difficulty: 'Easy',
     roundLabel: 'Round 1',
     challengeTitle: 'Predict the Output',
     xp: 20,
@@ -401,6 +413,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
   {
     id: 'boss-r2',
     phase: 2,
+    difficulty: 'Easy',
     roundLabel: 'Round 2',
     challengeTitle: 'Find the Bug',
     xp: 30,
@@ -428,6 +441,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
   {
     id: 'boss-r3',
     phase: 3,
+    difficulty: 'Medium',
     roundLabel: 'Round 3',
     challengeTitle: 'Code Detective',
     xp: 30,

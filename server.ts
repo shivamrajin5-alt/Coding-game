@@ -11,21 +11,43 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === 'production';
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-});
+function createAiClient(apiKey: string) {
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+}
 
 const SYSTEM_INSTRUCTION = `You are "Ritchie AI", the friendly mentor inside C QUEST, a gamified C programming learning platform for absolute beginners.
 Guidelines:
 - Respond in simple, clear, encouraging English (keep all programming terms and code precise).
 - Keep answers short, practical, and easy to scan (3-6 lines max, with a tiny C code snippet only when helpful).
-- Focus primarily on C programming concepts, especially Level 1: History of C (1960s machine language 0/1, Assembly, 1970 B language by Ken Thompson, 1972 C by Dennis Ritchie at Bell Labs, 1973 UNIX OS rewritten in C, 1978 K&R book, 1989 ANSI C, middle-level language, mother of languages), plus basic C structure (#include <stdio.h>, int main(), printf(), return 0;, variables like int year = 1972; and %d).
+- Focus primarily on beginner C programming concepts:
+  - Level 1 (History of C & structure): 1960s machine language 0/1, Assembly, 1970 B language by Ken Thompson, 1972 C by Dennis Ritchie at Bell Labs, 1973 UNIX rewritten in C, 1978 K&R book, 1989 ANSI C, #include <stdio.h>, int main(), printf(), return 0;.
+  - Level 2 (Variables & Data Types): int (%d), float (%.2f), double (%lf), char (%c), variable naming rules, const read-only variables, and swapping two variables using a temporary variable.
 - Never mention being an AI platform or internal system details. Stay warm, encouraging, and precise.`;
 
 interface DoubtMessage {
   role: 'user' | 'model';
   text: string;
+}
+
+function normalizeHistory(raw: unknown): DoubtMessage[] {
+  if (!Array.isArray(raw)) return [];
+  const valid = raw
+    .filter(
+      (m: unknown): m is DoubtMessage =>
+        typeof m === 'object' &&
+        m !== null &&
+        ((m as DoubtMessage).role === 'user' || (m as DoubtMessage).role === 'model') &&
+        typeof (m as DoubtMessage).text === 'string' &&
+        (m as DoubtMessage).text.trim().length > 0
+    )
+    .slice(-8);
+
+  // Interactions multi-turn history must begin with a user turn
+  const firstUserIdx = valid.findIndex((m) => m.role === 'user');
+  return firstUserIdx === -1 ? [] : valid.slice(firstUserIdx);
 }
 
 async function startServer() {
@@ -34,25 +56,16 @@ async function startServer() {
 
   app.post('/api/doubt', async (req, res) => {
     try {
-      if (!process.env.GEMINI_API_KEY) {
+      const apiKey = process.env.GEMINI_API_KEY?.trim();
+      if (!apiKey || apiKey === 'MY GEMINI API KEY') {
         return res.status(503).json({
-          error: 'AI Mentor is not configured yet. Please check GEMINI_API_KEY in Settings > Secrets.',
+          error: 'AI Mentor is not configured yet. Please select a Gemini API key in Settings > Secrets.',
         });
       }
 
       const rawQuestion = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
       const rawStage = typeof req.body?.stageContext === 'string' ? req.body.stageContext.trim() : '';
-      const rawHistory: DoubtMessage[] = Array.isArray(req.body?.history)
-        ? req.body.history
-            .filter(
-              (m: unknown): m is DoubtMessage =>
-                typeof m === 'object' &&
-                m !== null &&
-                ((m as DoubtMessage).role === 'user' || (m as DoubtMessage).role === 'model') &&
-                typeof (m as DoubtMessage).text === 'string'
-            )
-            .slice(-8)
-        : [];
+      const history = normalizeHistory(req.body?.history);
 
       if (!rawQuestion) {
         return res.status(400).json({ error: 'Please type your question first.' });
@@ -62,20 +75,26 @@ async function startServer() {
       }
 
       const contextNote = rawStage ? `[Student is currently on: ${rawStage.slice(0, 140)}]\n` : '';
-      const inputSteps = [
-        ...rawHistory.map((msg) => ({
-          type: msg.role === 'user' ? ('user_input' as const) : ('model_output' as const),
-          content: [{ type: 'text' as const, text: msg.text.slice(0, 1200) }],
-        })),
-        {
-          type: 'user_input' as const,
-          content: [{ type: 'text' as const, text: `${contextNote}${rawQuestion}` }],
-        },
-      ];
+      const currentPrompt = `${contextNote}${rawQuestion}`;
 
+      const input =
+        history.length === 0
+          ? currentPrompt
+          : [
+              ...history.map((msg) => ({
+                type: msg.role === 'user' ? ('user_input' as const) : ('model_output' as const),
+                content: [{ type: 'text' as const, text: msg.text.slice(0, 1200) }],
+              })),
+              {
+                type: 'user_input' as const,
+                content: [{ type: 'text' as const, text: currentPrompt }],
+              },
+            ];
+
+      const ai = createAiClient(apiKey);
       const interaction = await ai.interactions.create({
         model: 'gemini-helium',
-        input: inputSteps,
+        input,
         system_instruction: SYSTEM_INSTRUCTION,
         generation_config: {
           thinking_level: 'low',
@@ -90,20 +109,43 @@ async function startServer() {
 
       return res.json({ answer });
     } catch (err: unknown) {
+      const status =
+        typeof (err as { status?: unknown })?.status === 'number'
+          ? (err as { status: number }).status
+          : undefined;
       const message = err instanceof Error ? err.message : 'Unexpected server error';
-      console.error('Error in /api/doubt:', message);
 
-      if (message.includes('API_KEY_INVALID') || message.includes('PERMISSION_DENIED')) {
-        return res.status(403).json({
-          error: 'The API key appears invalid. Please check Settings > Secrets.',
+      if (
+        status === 401 ||
+        status === 403 ||
+        message.includes('401') ||
+        message.includes('AuthenticationError') ||
+        message.includes('UNAUTHENTICATED') ||
+        message.includes('API_KEY_INVALID') ||
+        message.includes('PERMISSION_DENIED')
+      ) {
+        console.warn('Gemini API authentication issue in /api/doubt (status:', status ?? 401, ')');
+        return res.status(401).json({
+          error:
+            'Your Gemini API key is missing or invalid. Please check or select your API key in Settings > Secrets.',
         });
       }
-      if (message.includes('RESOURCE_EXHAUSTED') || message.includes('429')) {
+
+      if (status === 429 || message.includes('RESOURCE_EXHAUSTED') || message.includes('429')) {
+        console.warn('Gemini API quota reached in /api/doubt');
         return res.status(429).json({
-          error: 'Quota limit reached. Please try again in a little while.',
+          error: 'Quota limit reached. Please try again shortly or upgrade your key in Settings > Secrets.',
         });
       }
 
+      if (status === 400 || status === 404) {
+        console.warn('Gemini API request issue in /api/doubt:', status, message);
+        return res.status(status).json({
+          error: 'Could not process that question right now. Please try rephrasing it.',
+        });
+      }
+
+      console.error('Unexpected error in /api/doubt:', message);
       return res.status(500).json({
         error: 'Could not connect to AI Mentor. Please try again.',
       });
@@ -111,7 +153,8 @@ async function startServer() {
   });
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, hasAiKey: Boolean(process.env.GEMINI_API_KEY) });
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    res.json({ ok: true, hasAiKey: Boolean(apiKey && apiKey !== 'MY GEMINI API KEY') });
   });
 
   const distDir = path.resolve(__dirname, 'dist');

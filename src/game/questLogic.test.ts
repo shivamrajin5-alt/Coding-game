@@ -29,6 +29,7 @@ import {
   CODE_ASSEMBLY_LINES,
   HISTORICAL_TIMELINE_ITEMS,
   LEVEL1_CODING_CHALLENGES,
+  LEVEL1_MCQS,
 } from '../data/level1';
 import {
   LEVEL2_BOSS_QUESTIONS,
@@ -210,17 +211,23 @@ test('boss challenge follows exact 3-round flow totaling 80 XP', () => {
   assert.equal(computeBossRewardXp(BOSS_QUESTIONS), 80);
 });
 
-test('level 2 MCQs interleave Easy, Medium, and Hard difficulties', () => {
-  const diffs = LEVEL2_MCQS.map((q) => q.difficulty);
-  assert.ok(diffs.includes('Easy'));
-  assert.ok(diffs.includes('Medium'));
-  assert.ok(diffs.includes('Hard'));
-  // Ensure difficulties are mixed (not grouped monotonically)
+test('level 1 and level 2 MCQs use beginner Easy and Medium difficulties only', () => {
+  const l1Diffs = LEVEL1_MCQS.map((q) => q.difficulty);
+  assert.ok(l1Diffs.includes('Easy'));
+  assert.ok(l1Diffs.includes('Medium'));
+  assert.ok(!l1Diffs.includes('Hard'));
+
+  const l2Diffs = LEVEL2_MCQS.map((q) => q.difficulty);
+  assert.ok(l2Diffs.includes('Easy'));
+  assert.ok(l2Diffs.includes('Medium'));
+  assert.ok(!l2Diffs.includes('Hard'));
+
+  // Ensure Easy and Medium are mixed in Level 2 (not strictly grouped)
   let transitions = 0;
-  for (let i = 1; i < diffs.length; i += 1) {
-    if (diffs[i] !== diffs[i - 1]) transitions += 1;
+  for (let i = 1; i < l2Diffs.length; i += 1) {
+    if (l2Diffs[i] !== l2Diffs[i - 1]) transitions += 1;
   }
-  assert.ok(transitions >= 5, `Expected interleaved difficulties, got ${diffs.join(',')}`);
+  assert.ok(transitions >= 4, `Expected mixed Easy/Medium difficulties, got ${l2Diffs.join(',')}`);
 });
 
 test('cEvaluator validates all Level 2 coding challenges and blocks hardcoded swap', () => {
@@ -229,13 +236,13 @@ test('cEvaluator validates all Level 2 coding challenges and blocks hardcoded sw
     assert.equal(res.success, true, `Expected ${ch.id} solution to pass: ${res.errors.join('; ')}`);
   }
 
-  // Casting challenge rejects missing cast
-  const castChallenge = LEVEL2_CODING_CHALLENGES[0];
-  const noCast = evaluateCCode(
-    `#include <stdio.h>\nint main() { printf("%.1f", 7 / 2); return 0; }`,
-    castChallenge
+  // Score challenge rejects wrong integer value
+  const scoreChallenge = LEVEL2_CODING_CHALLENGES[0];
+  const wrongScore = evaluateCCode(
+    `#include <stdio.h>\nint main() { int score = 50; printf("Score: %d", score); return 0; }`,
+    scoreChallenge
   );
-  assert.equal(noCast.success, false);
+  assert.equal(wrongScore.success, false);
 
   // Swap challenge rejects hardcoded overwrite without temp variable
   const swapChallenge = LEVEL2_CODING_CHALLENGES[2];
@@ -246,7 +253,7 @@ test('cEvaluator validates all Level 2 coding challenges and blocks hardcoded sw
   assert.equal(fakeSwap.success, false);
 });
 
-test('level 2 puzzles, progression, and tricky 3-round boss flow totaling 80 XP', () => {
+test('level 2 puzzles, progression, and beginner-friendly 3-round boss flow totaling 80 XP', () => {
   assert.equal(
     checkOrderMatch(
       LEVEL2_TYPE_ORDER_ITEMS.map((i) => i.id),
@@ -265,6 +272,10 @@ test('level 2 puzzles, progression, and tricky 3-round boss flow totaling 80 XP'
   assert.equal(LEVEL2_BOSS_QUESTIONS.length, 3);
   assert.equal(computeBossRewardXp(LEVEL2_BOSS_QUESTIONS), 80);
   assert.deepEqual(
+    BOSS_QUESTIONS.map((q) => q.difficulty),
+    ['Easy', 'Easy', 'Medium']
+  );
+  assert.deepEqual(
     LEVEL2_BOSS_QUESTIONS.map((q) => ({
       round: q.roundLabel,
       title: q.challengeTitle,
@@ -272,9 +283,9 @@ test('level 2 puzzles, progression, and tricky 3-round boss flow totaling 80 XP'
       difficulty: q.difficulty,
     })),
     [
-      { round: 'Round 1', title: 'Predict the Output', xp: 20, difficulty: 'Hard' },
-      { round: 'Round 2', title: 'Find the Bug', xp: 30, difficulty: 'Hard' },
-      { round: 'Round 3', title: 'Code Detective', xp: 30, difficulty: 'Hard' },
+      { round: 'Round 1', title: 'Predict the Output', xp: 20, difficulty: 'Easy' },
+      { round: 'Round 2', title: 'Find the Bug', xp: 30, difficulty: 'Easy' },
+      { round: 'Round 3', title: 'Code Detective', xp: 30, difficulty: 'Medium' },
     ]
   );
 

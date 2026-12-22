@@ -115,8 +115,8 @@ export const LEVEL2_CHAPTERS: VideoChapter[] = [
     id: 'l2-casting',
     timeSeconds: 199,
     label: 'Type Conversion & Casting',
-    eraTag: 'Tricky',
-    summary: 'int truncates 3.9 to 3 and 7 / 2 yields 3. Explicit casting like (float)7 / 2 preserves 3.5.',
+    eraTag: 'Casting',
+    summary: 'int drops decimals like 3.9 to 3, and 7 / 2 gives 3 unless you cast one number like (float)7 / 2.',
   },
   {
     id: 'l2-scope',
@@ -168,146 +168,144 @@ export const LEVEL2_KEY_NOTES: ConceptNote[] = [
   },
 ];
 
-// Intentionally interleaved difficulty: Medium -> Easy -> Hard -> Easy -> Medium -> Hard -> Easy -> Hard -> Medium
+// Mixed Easy and Medium MCQs for beginners: Easy -> Medium -> Easy -> Medium -> Easy -> Easy -> Medium -> Easy -> Medium
 export const LEVEL2_MCQS: McqQuestion[] = [
   {
     id: 'l2-mcq-1',
-    difficulty: 'Medium',
-    question: 'In the statement int a, b = 2, c; inside main(), which variable(s) are guaranteed to hold a known value?',
-    options: [
-      'All three: a = 2, b = 2, c = 2',
-      'Only b holds 2; a and c hold garbage values',
-      'a = 0, b = 2, c = 0',
-      'Only a and b hold 2',
-    ],
+    difficulty: 'Easy',
+    question: 'Which C data type stores whole numbers without a decimal point (like 25 or -10)?',
+    options: ['float', 'int', 'char', 'double'],
     correctIndex: 1,
-    explanation: 'In C, = 2 applies strictly to b. Uninitialized local variables a and c contain unpredictable garbage values.',
-    xp: 30,
+    explanation: 'int (integer) stores whole numbers such as 25, 0, or -10, and prints using %d.',
+    xp: 20,
   },
   {
     id: 'l2-mcq-2',
+    difficulty: 'Medium',
+    question: 'What value will this short program print?\n\nint age = 15;\nage = 20;\nprintf("%d", age);',
+    options: ['15', '20', '35', 'age'],
+    correctIndex: 1,
+    explanation: 'Assigning age = 20 overwrites the previous value 15, so printf("%d", age) displays 20.',
+    xp: 30,
+  },
+  {
+    id: 'l2-mcq-3',
     difficulty: 'Easy',
-    question: 'Which C data type is designed to hold a single character like A enclosed in single quotes?',
+    question: 'Which C data type holds a single character like A enclosed in single quotes?',
     options: ['int', 'float', 'char', 'string'],
     correctIndex: 2,
     explanation: 'char stores a single 1-byte character using single quotes (for example, char grade = \'A\';).',
     xp: 20,
   },
   {
-    id: 'l2-mcq-3',
-    difficulty: 'Hard',
-    question: 'What will this snippet print?\n\nunsigned char c = 255;\nc = c + 1;\nprintf("%d", c);',
-    options: ['256', '0', '-1', 'Compile error'],
+    id: 'l2-mcq-4',
+    difficulty: 'Medium',
+    question: 'In the line int a, b = 5; inside main(), which variable has a known starting value?',
+    options: [
+      'Both a and b hold 5',
+      'Only b holds 5; a is not initialized yet',
+      'a holds 0 and b holds 5',
+      'Neither variable holds 5',
+    ],
     correctIndex: 1,
-    explanation: 'An 8-bit unsigned char holds 0 to 255. Adding 1 overflows and wraps cleanly back around to 0.',
-    xp: 40,
+    explanation: '= 5 only applies to b. In C, uninitialized local variables like a hold random leftover garbage values.',
+    xp: 30,
   },
   {
-    id: 'l2-mcq-4',
+    id: 'l2-mcq-5',
     difficulty: 'Easy',
     question: 'Which of these variable names is INVALID in C?',
     options: ['_roll', 'marks2', 'total_score', '2marks'],
     correctIndex: 3,
-    explanation: 'Identifiers in C may contain letters, digits, and underscores, but they can never begin with a digit.',
+    explanation: 'Variable names in C can use letters, digits, and underscores, but they can never start with a digit.',
     xp: 20,
-  },
-  {
-    id: 'l2-mcq-5',
-    difficulty: 'Medium',
-    question: 'What is the output of printf("%d %.1f", 7 / 2, (float)7 / 2);?',
-    options: ['3.5 3.5', '3 3.0', '3 3.5', '4 3.5'],
-    correctIndex: 2,
-    explanation: '7 / 2 divides two ints and truncates to 3. Casting 7 to float forces floating-point division, giving 3.5.',
-    xp: 30,
   },
   {
     id: 'l2-mcq-6',
-    difficulty: 'Hard',
-    question: 'A variable globalCount is declared outside main() with no value, and localCount is declared inside main() with no value. Which statement is true?',
-    options: [
-      'Both default to 0',
-      'globalCount defaults to 0; localCount holds a garbage value',
-      'localCount defaults to 0; globalCount holds a garbage value',
-      'Both cause a compile error',
-    ],
-    correctIndex: 1,
-    explanation: 'C zero-initializes global variables automatically, whereas uninitialized local variables inside functions contain garbage.',
-    xp: 40,
-  },
-  {
-    id: 'l2-mcq-7',
     difficulty: 'Easy',
-    question: 'Which format specifier prints a float variable with exactly 2 digits after the decimal point?',
-    options: ['%d', '%2c', '%.2f', '%s'],
+    question: 'Which format specifier prints a float variable with 2 digits after the decimal point?',
+    options: ['%d', '%c', '%.2f', '%s'],
     correctIndex: 2,
-    explanation: '%.2f formats a floating-point value to display exactly two digits after the decimal point (e.g., 9.50).',
+    explanation: '%.2f formats a floating-point decimal to display two digits after the decimal point (e.g., 9.50).',
     xp: 20,
   },
   {
+    id: 'l2-mcq-7',
+    difficulty: 'Medium',
+    question: 'Which keyword prevents a variable from being changed after you assign its value?',
+    options: ['var', 'const', 'fixed', 'change'],
+    correctIndex: 1,
+    explanation: 'const marks a variable as read-only, so trying to modify it later causes a compiler error.',
+    xp: 30,
+  },
+  {
     id: 'l2-mcq-8',
-    difficulty: 'Hard',
-    question: 'Given char grade = \'A\'; what does printf("%c %d", grade, grade); output?',
-    options: ['A A', '65 65', 'A 65', '65 A'],
+    difficulty: 'Easy',
+    question: 'Which C type stores decimal numbers with higher precision (about 15 digits, 8 bytes)?',
+    options: ['short', 'char', 'double', 'bool'],
     correctIndex: 2,
-    explanation: 'Characters are stored numerically via ASCII. %c displays the symbol A while %d prints its ASCII code 65.',
-    xp: 40,
+    explanation: 'double uses 8 bytes to give much higher decimal precision (~15 digits) than float.',
+    xp: 20,
   },
   {
     id: 'l2-mcq-9',
     difficulty: 'Medium',
-    question: 'What happens if you declare const int DAYS = 7; and then write DAYS = 8; on the next line?',
+    question: 'To swap the values of two variables tea and milk without losing either value, what do you need?',
     options: [
-      'DAYS silently changes to 8',
-      'The program prints 7 and ignores the line',
-      'The compiler stops with an error',
-      'DAYS becomes 15',
+      'A third temporary variable (like temp)',
+      'Two printf statements',
+      'The const keyword on both variables',
+      'A char array',
     ],
-    correctIndex: 2,
-    explanation: 'The const qualifier locks the variable as read-only, so attempting to reassign it causes a compile-time error.',
+    correctIndex: 0,
+    explanation: 'Just like pouring tea and milk between two glasses, a third empty temp variable saves the first value safely.',
     xp: 30,
   },
 ];
 
-// Mixed Easy, Medium, Hard coding challenges (Medium -> Easy -> Hard)
+// Gentle Easy and Medium coding challenges (Easy -> Easy -> Medium)
 export const LEVEL2_CODING_CHALLENGES: CodingChallenge[] = [
   {
-    id: 'l2-c-cast',
-    difficulty: 'Medium',
-    title: 'Challenge 1: Precision Type Casting',
+    id: 'l2-c-int',
+    difficulty: 'Easy',
+    title: 'Challenge 1: Your Score Variable',
     prompt:
-      'Fix the integer division trap below so 7 divided by 2 prints exactly 3.5 using explicit type casting (float)7 / 2 and %.1f.',
-    hint: 'Change 7 / 2 to (float)7 / 2 and change %d to %.1f inside printf().',
+      'Set the integer variable score to 95 so the program prints exactly "Score: 95" using %d.',
+    hint: 'Change 0 to 95 in int score = 95; inside main().',
     starterCode: `#include <stdio.h>
 
 int main() {
-    printf("%d", 7 / 2);
+    int score = 0;
+    printf("Score: %d", score);
     return 0;
 }`,
     solutionCode: `#include <stdio.h>
 
 int main() {
-    printf("%.1f", (float)7 / 2);
+    int score = 95;
+    printf("Score: %d", score);
     return 0;
 }`,
-    expectedOutput: '3.5',
+    expectedOutput: 'Score: 95',
     requiredChecks: {
-      mustInclude: ['%.1f'],
-      requireTypeCast: true,
+      requireVariable: { name: 'score', value: 95 },
+      mustInclude: ['int', '%d'],
     },
-    xp: 100,
+    xp: 75,
   },
   {
     id: 'l2-c-float',
     difficulty: 'Easy',
     title: 'Challenge 2: Formatted Float Price',
     prompt:
-      'Declare a decimal variable float price = 9.5; and print exactly "Price: 9.50" using the %.2f format specifier.',
+      'Declare a decimal variable float price = 9.5; and print "Price: 9.50" using the %.2f format specifier.',
     hint: 'Write float price = 9.5; then printf("Price: %.2f", price);.',
     starterCode: `#include <stdio.h>
 
 int main() {
     // Declare float price = 9.5;
     
+    printf("Price: %.2f", price);
     return 0;
 }`,
     solutionCode: `#include <stdio.h>
@@ -321,21 +319,23 @@ int main() {
     requiredChecks: {
       mustInclude: ['float', 'price', '%.2f'],
     },
-    xp: 75,
+    xp: 100,
   },
   {
     id: 'l2-c-swap',
-    difficulty: 'Hard',
-    title: 'Challenge 3: The Two-Glass Swap',
+    difficulty: 'Medium',
+    title: 'Challenge 3: Guided Two-Glass Swap',
     prompt:
-      'Swap the values of tea (1) and milk (2) using a third temporary variable (like temp) without hardcoding 2 and 1, then print "tea=2 milk=1".',
-    hint: 'Add int temp = tea; tea = milk; milk = temp; before printing both variables with %d.',
+      'Swap tea (1) and milk (2) using a temporary variable temp by following the 3 steps in the editor so it prints "tea=2 milk=1".',
+    hint: 'Uncomment or type: int temp = tea; tea = milk; milk = temp;',
     starterCode: `#include <stdio.h>
 
 int main() {
     int tea = 1;
     int milk = 2;
-    // Swap tea and milk using a third variable
+    // Step 1: int temp = tea;
+    // Step 2: tea = milk;
+    // Step 3: milk = temp;
     
     printf("tea=%d milk=%d", tea, milk);
     return 0;
@@ -451,87 +451,85 @@ export const LEVEL2_SWAP_ASSEMBLY_LINES: CodeAssemblyLine[] = [
   },
 ];
 
-// Tricky & Logical Boss Challenge — exact 3-round flow: 20 + 30 + 30 = 80 XP
+// Beginner-friendly Boss Challenge — exact 3-round flow: 20 + 30 + 30 = 80 XP (Easy -> Easy -> Medium)
 export const LEVEL2_BOSS_QUESTIONS: BossQuestion[] = [
   {
     id: 'l2-boss-r1',
     phase: 1,
-    difficulty: 'Hard',
+    difficulty: 'Easy',
     roundLabel: 'Round 1',
     challengeTitle: 'Predict the Output',
     xp: 20,
-    prompt: 'Trace scope shadowing, unsigned overflow, and type casting carefully. What exact output does this print?',
-    clue: 'Local x hides global x. An unsigned char wraps modulo 256 (255 + 2 = 257 -> 1), and (int)3.9 truncates toward zero.',
-    codeSnippet: `#include <stdio.h>\n\nint x = 10;\n\nint main() {\n    int x = 5;\n    {\n        unsigned char c = 255;\n        c = c + 2;\n        printf("%d %d", x + c, (int)3.9);\n    }\n    return 0;\n}`,
+    prompt: 'A variable holds one value at a time. What exact output will this program print?',
+    clue: 'Follow coins line by line: it starts at 10, then gets updated to 25.',
+    codeSnippet: `#include <stdio.h>\n\nint main() {\n    int coins = 10;\n    coins = 25;\n    printf("Coins: %d", coins);\n    return 0;\n}`,
     options: [
-      '11 4',
-      '6 4',
-      '11 3',
-      '6 3',
+      'Coins: 10',
+      'Coins: 35',
+      'Coins: 25',
+      'Coins: %d',
     ],
-    correctIndex: 3,
-    hitLine: 'Brilliant trace! +20 XP — local x (5) + wrapped c (1) = 6, and (int)3.9 truncates to 3!',
-    missLine: 'Trapped by the vault! Re-check three things: which x is active, what 255 + 2 wraps to in unsigned char, and whether (int) rounds.',
+    correctIndex: 2,
+    hitLine: 'Direct hit! +20 XP — setting coins = 25 replaces the old 10, so it prints Coins: 25.',
+    missLine: 'Shield block! Hint: assigning a new value replaces the old value stored inside coins.',
   },
   {
     id: 'l2-boss-r2',
     phase: 2,
-    difficulty: 'Hard',
+    difficulty: 'Easy',
     roundLabel: 'Round 2',
     challengeTitle: 'Find the Bug',
     xp: 30,
-    prompt: 'This program compiles without errors, yet it fails to swap a and b and prints "10 10". Which line causes the logical bug?',
-    clue: 'Trace the value stored inside a right after Line 5 runs — where did 5 go?',
+    prompt: 'This program fails to compile because of a locked variable. Which line causes the error?',
+    clue: 'Look at Line 4 — MAX is declared as const, so it cannot be changed later.',
     codeLines: [
       '#include <stdio.h>',
       '',
       'int main() {',
-      '    int a = 5, b = 10;',
-      '    a = b;',
-      '    b = a;',
-      '    printf("%d %d", a, b);',
+      '    const int MAX = 100;',
+      '    MAX = 200;',
+      '    printf("%d", MAX);',
       '    return 0;',
       '}',
     ],
     buggyLineNumber: 5,
     options: [
-      'Line 4: a and b cannot be declared on the same line',
-      'Line 5: Overwriting a = b destroys 5 before saving it in a temp variable',
-      'Line 7: %d cannot print two variables inside one printf',
-      'Line 8: return 0; resets both swapped variables',
+      'Line 4: const int MAX = 100; is not allowed',
+      'Line 5: You cannot overwrite a const variable after declaring it',
+      'Line 6: %d cannot print MAX',
+      'Line 7: return 0; must be removed',
     ],
     correctIndex: 1,
-    hitLine: 'Sharp logic! +30 XP — Line 5 wipes out 5 immediately, so Line 6 simply copies 10 back into b!',
-    missLine: 'Look at the exact moment the original value of a vanishes from memory.',
+    hitLine: 'Great catch! +30 XP — const locks MAX to 100, so trying to change it on Line 5 triggers a compile error.',
+    missLine: 'Look at Line 5 — MAX was declared with const, which means read-only!',
   },
   {
     id: 'l2-boss-r3',
     phase: 3,
-    difficulty: 'Hard',
+    difficulty: 'Medium',
     roundLabel: 'Round 3',
     challengeTitle: 'Code Detective',
     xp: 30,
-    prompt: 'Case File: Even though ratio is declared as a double, this program prints "3.0 100" instead of "3.5 100". Which fix solves the mystery?',
-    clue: 'C evaluates the right side (7 / 2) BEFORE converting the result to fit into double ratio.',
+    prompt: 'Case File: price is a float (9.5), but printf uses %d and prints the wrong result. Which fix prints 9.50 properly?',
+    clue: 'Match the float variable with a floating-point specifier like %.2f on Line 5.',
     codeLines: [
       '#include <stdio.h>',
       '',
       'int main() {',
-      '    const int LIMIT = 100;',
-      '    double ratio = 7 / 2;',
-      '    printf("%.1f %d", ratio, LIMIT);',
+      '    float price = 9.5;',
+      '    printf("Price: %d", price);',
       '    return 0;',
       '}',
     ],
     options: [
-      'Change Line 5 to: double ratio = (double)7 / 2;',
-      'Change Line 4 to: int LIMIT = 100;',
-      'Change Line 6 to: printf("%d %d", ratio, LIMIT);',
-      'Remove Line 1 so C enables decimal division',
+      'Change %d on Line 5 to %.2f',
+      'Change float on Line 4 to char',
+      'Remove #include <stdio.h>',
+      'Change 9.5 to "9.5"',
     ],
     correctIndex: 0,
-    hitLine: 'Case cracked! +30 XP — casting 7 to (double) forces floating division BEFORE assignment, shattering The Memory Vault Warden!',
-    missLine: 'Remember: the problem happens while computing 7 / 2 on the right-hand side of Line 5.',
+    hitLine: 'Case cracked! +30 XP — %.2f matches float variables cleanly and defeats The Memory Vault Warden!',
+    missLine: 'Remember: %d is only for whole int values — float decimals need %.2f.',
   },
 ];
 
@@ -545,16 +543,16 @@ export const LEVEL2_STAGE_META = [
   },
   {
     id: 2 as const,
-    title: 'Mixed Quiz (E/M/H)',
+    title: 'Mixed Quiz',
     shortTitle: 'Quiz',
-    hinglishSub: '9 mixed Easy, Medium & Hard MCQs',
+    hinglishSub: '9 beginner Easy & Medium MCQs',
     xp: 270,
   },
   {
     id: 3 as const,
     title: 'Coding Challenge',
     shortTitle: 'Code',
-    hinglishSub: 'Float formatting, casting & variable swap',
+    hinglishSub: 'Integer box, float formatting & variable swap',
     xp: 300,
   },
   {
@@ -566,9 +564,9 @@ export const LEVEL2_STAGE_META = [
   },
   {
     id: 5 as const,
-    title: 'Tricky Boss Battle',
+    title: 'Boss Challenge',
     shortTitle: 'Boss',
-    hinglishSub: '3 Logical Rounds: Output, Bug & Detective',
+    hinglishSub: '3 Rounds: Output, Bug & Detective',
     xp: 80,
   },
 ];
@@ -583,14 +581,14 @@ export const LEVEL2_CONTENT: LevelContent = {
   chapters: LEVEL2_CHAPTERS,
   keyNotes: LEVEL2_KEY_NOTES,
   mcqs: LEVEL2_MCQS,
-  quizPassThreshold: 6,
+  quizPassThreshold: 5,
   quizBadgeThreshold: 7,
   quizBadgeId: 'l2_type_scholar',
   quizBadgeName: 'Data Type Tactician',
   videoBadgeId: 'l2_video_explorer',
   videoBadgeName: 'Memory Box Master',
   codingBadgeId: 'l2_code_alchemist',
-  codingBadgeName: 'Type Cast Specialist',
+  codingBadgeName: 'Variable Specialist',
   puzzleBadgeId: 'l2_swap_architect',
   puzzleBadgeName: 'Vault Architect',
   bossBadgeId: 'l2_vault_breaker',
@@ -598,7 +596,7 @@ export const LEVEL2_CONTENT: LevelContent = {
   bossName: 'The Memory Vault Warden',
   bossCodeTag: '0xFF',
   bossIntro:
-    'The Memory Vault Warden guards Level 2 with tricky logic! Clear Predict the Output (20 XP), Find the Bug (30 XP), and Code Detective (30 XP).',
+    'The Memory Vault Warden challenges your Level 2 skills! Clear Predict the Output (20 XP), Find the Bug (30 XP), and Code Detective (30 XP).',
   codingChallenges: LEVEL2_CODING_CHALLENGES,
   puzzleATabLabel: 'Part A: Data Type Sizes',
   puzzleAHeading: 'Sort Data Types by Size & Precision',

@@ -81,9 +81,9 @@ export function PracticeArena({ progress, onLaunchStage }: PracticeArenaProps) {
       : [
           {
             stage: 2,
-            title: 'Mixed Easy / Medium / Hard Quiz',
+            title: 'Mixed Easy & Medium Quiz',
             description:
-              'Solve 9 interleaved MCQs covering declarations, garbage values, ASCII, overflow, casting, and scope.',
+              'Solve 9 beginner-friendly MCQs covering int, float, char, double, const, naming rules, and swap basics.',
             stat: `Best: ${l2.quizBestScore}/${LEVEL2_MCQS.length}`,
             xp: 270,
             icon: HelpCircle,
@@ -93,7 +93,7 @@ export function PracticeArena({ progress, onLaunchStage }: PracticeArenaProps) {
             stage: 3,
             title: 'Variables Coding Lab',
             description:
-              'Practice explicit type casting (Medium), float formatting (Easy), and the two-glass swap (Hard).',
+              'Practice integer variables (Easy), float formatting (Easy), and a guided two-glass swap (Medium).',
             stat: `${l2.solvedChallenges.length}/${LEVEL2_CODING_CHALLENGES.length} solved`,
             xp: 300,
             icon: Code2,
@@ -111,9 +111,9 @@ export function PracticeArena({ progress, onLaunchStage }: PracticeArenaProps) {
           },
           {
             stage: 5,
-            title: 'Tricky Vault Boss Arena',
+            title: 'Memory Vault Boss Arena',
             description:
-              'Outsmart The Memory Vault Warden across 3 logical rounds: shadowing, swap bugs, and division traps.',
+              'Defeat The Memory Vault Warden across 3 beginner-friendly rounds: Output, Bug & Detective.',
             stat: l2.bossDefeated ? 'Defeated' : 'Not defeated',
             xp: 80,
             icon: Swords,

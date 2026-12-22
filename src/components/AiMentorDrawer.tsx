@@ -13,17 +13,17 @@ interface AiMentorDrawerProps {
 }
 
 const STARTER_PROMPTS = [
-  'What is the difference between B and C?',
   'Why do we include stdio.h in every program?',
   'Explain return 0; in simple words',
-  'Why was the ANSI C 1989 standard important?',
+  'What is the difference between int and float?',
+  'Why do we use a temp variable to swap?',
 ];
 
 export function AiMentorDrawer({ open, stageContext, onClose }: AiMentorDrawerProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'model',
-      text: 'Hello! I am Ritchie AI. Ask me anything about the history of C, #include <stdio.h>, printf, or any Level 1 challenge!',
+      text: 'Hello! I am Ritchie AI. Ask me anything about Level 1 & Level 2 C topics — stdio.h, printf, variables, data types, or any challenge!',
     },
   ]);
   const [input, setInput] = useState('');
@@ -51,8 +51,8 @@ export function AiMentorDrawer({ open, stageContext, onClose }: AiMentorDrawerPr
     if (!trimmed || loading) return;
 
     setError(null);
-    const nextHistory = [...messages, { role: 'user' as const, text: trimmed }];
-    setMessages(nextHistory);
+    const priorHistory = messages.slice(1).slice(-6);
+    setMessages((prev) => [...prev, { role: 'user', text: trimmed }]);
     setInput('');
     setLoading(true);
 
@@ -63,11 +63,11 @@ export function AiMentorDrawer({ open, stageContext, onClose }: AiMentorDrawerPr
         body: JSON.stringify({
           question: trimmed,
           stageContext,
-          history: messages.slice(-6),
+          history: priorHistory,
         }),
       });
 
-      const data = (await response.json()) as { answer?: string; error?: string };
+      const data = (await response.json().catch(() => ({}))) as { answer?: string; error?: string };
       if (!response.ok || !data.answer) {
         throw new Error(data.error || 'Could not get a reply from the mentor.');
       }
@@ -76,6 +76,8 @@ export function AiMentorDrawer({ open, stageContext, onClose }: AiMentorDrawerPr
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Network error. Please try again.';
       setError(msg);
+      setMessages((prev) => prev.slice(0, -1));
+      setInput(trimmed);
     } finally {
       setLoading(false);
     }
