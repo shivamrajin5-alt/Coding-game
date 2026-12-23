@@ -200,7 +200,7 @@ export const ROADMAP_LEVELS: RoadmapLevel[] = [
   },
   {
     number: 20,
-    title: 'The Final C Quest – Capstone Project 🏆',
+    title: 'The Final CodeVerse Capstone Project 🏆',
     subtitle: 'Combine every C concept you mastered into a complete, real-world capstone application.',
     difficulty: 'Expert',
     estimatedMinutes: 60,

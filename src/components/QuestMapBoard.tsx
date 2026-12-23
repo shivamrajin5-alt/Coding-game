@@ -106,7 +106,7 @@ const MAP_SHORT_LABELS: Record<number, string> = {
   17: 'Adv. Preprocessor',
   18: 'Advanced C Concepts',
   19: 'Error Handling & Debug',
-  20: 'Final C Quest 🏆',
+  20: 'Final CodeVerse 🏆',
 };
 
 function getShortLabel(level: RoadmapLevel): string {
