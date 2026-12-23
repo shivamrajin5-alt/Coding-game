@@ -11,12 +11,15 @@ import {
 } from 'lucide-react';
 import { STAGE_META } from '../data/level1';
 import { LEVEL2_STAGE_META } from '../data/level2';
+import { LEVEL3_STAGE_META } from '../data/level3';
 import { ROADMAP_LEVELS } from '../data/roadmap';
 import {
   getLevel2State,
+  getLevel3State,
   getPlayerCoins,
   getPlayerRank,
   isLevel2Unlocked,
+  isLevel3Unlocked,
   isStageUnlocked,
 } from '../game/questLogic';
 import type { LevelId, PlayerProgress, StageId } from '../types/quest';
@@ -25,6 +28,7 @@ interface QuestHubProps {
   progress: PlayerProgress;
   onEnterLevel1: (stage?: StageId) => void;
   onEnterLevel2: (stage?: StageId) => void;
+  onEnterLevel3: (stage?: StageId) => void;
   onOpenMap: () => void;
 }
 
@@ -32,42 +36,87 @@ export function QuestHub({
   progress,
   onEnterLevel1,
   onEnterLevel2,
+  onEnterLevel3,
   onOpenMap,
 }: QuestHubProps) {
   const rank = getPlayerRank(progress.xp);
   const coins = getPlayerCoins(progress);
   const level1Done = isLevel2Unlocked(progress);
   const l2 = getLevel2State(progress);
-  const level2Done = l2.bossDefeated;
+  const l3 = getLevel3State(progress);
+  const level2Done = isLevel3Unlocked(progress);
+  const level3Done = Boolean(l3.bossDefeated || l3.completedStages.includes(5));
 
-  const [focusedLevel, setFocusedLevel] = useState<LevelId>(level1Done ? 2 : 1);
-  const effectiveFocusedLevel: LevelId = level1Done ? focusedLevel : 1;
+  const defaultFocused: LevelId = level2Done ? 3 : level1Done ? 2 : 1;
+  const [focusedLevel, setFocusedLevel] = useState<LevelId>(defaultFocused);
+  const effectiveFocusedLevel: LevelId =
+    focusedLevel === 3 && level2Done
+      ? 3
+      : focusedLevel === 2 && level1Done
+        ? 2
+        : focusedLevel === 1
+          ? 1
+          : defaultFocused;
 
   const l1CompletedCount = progress.level1CompletedStages.length;
   const l2CompletedCount = l2.completedStages.length;
+  const l3CompletedCount = l3.completedStages.length;
 
-  const activeStages = effectiveFocusedLevel === 2 ? LEVEL2_STAGE_META : STAGE_META;
+  const activeStages =
+    effectiveFocusedLevel === 3
+      ? LEVEL3_STAGE_META
+      : effectiveFocusedLevel === 2
+        ? LEVEL2_STAGE_META
+        : STAGE_META;
   const activeCompleted =
-    effectiveFocusedLevel === 2 ? l2.completedStages : progress.level1CompletedStages;
+    effectiveFocusedLevel === 3
+      ? l3.completedStages
+      : effectiveFocusedLevel === 2
+        ? l2.completedStages
+        : progress.level1CompletedStages;
   const activeCompletedCount = activeCompleted.length;
   const activePct = Math.round((activeCompletedCount / activeStages.length) * 100);
   const nextIncompleteStage: StageId =
     activeStages.find((s) => !activeCompleted.includes(s.id))?.id ?? 1;
 
   const displayName = progress.playerName?.trim() || 'C Explorer';
-  const currentLevelNumber = level1Done ? (level2Done ? 3 : 2) : 1;
-  const levelHeroTarget = level1Done ? 2 : 1;
-  const levelHeroCompleted = level1Done ? level2Done : level1Done;
+  const currentLevelNumber = level1Done ? (level2Done ? (level3Done ? 4 : 3) : 2) : 1;
+  const levelHeroTarget: LevelId = level2Done ? 3 : level1Done ? 2 : 1;
+  const levelHeroCompleted =
+    levelHeroTarget === 3 ? level3Done : levelHeroTarget === 2 ? level2Done : level1Done;
+  const heroStages =
+    levelHeroTarget === 3
+      ? LEVEL3_STAGE_META
+      : levelHeroTarget === 2
+        ? LEVEL2_STAGE_META
+        : STAGE_META;
+  const heroCompletedList =
+    levelHeroTarget === 3
+      ? l3.completedStages
+      : levelHeroTarget === 2
+        ? l2.completedStages
+        : progress.level1CompletedStages;
   const nextStageForHero: StageId =
-    (level1Done ? LEVEL2_STAGE_META : STAGE_META).find(
-      (s) => !(level1Done ? l2.completedStages : progress.level1CompletedStages).includes(s.id)
-    )?.id ?? 1;
+    heroStages.find((s) => !heroCompletedList.includes(s.id))?.id ?? 1;
 
   function launchFocusedLevel(stage?: StageId) {
-    if (effectiveFocusedLevel === 2 && level1Done) {
+    if (effectiveFocusedLevel === 3 && level2Done) {
+      onEnterLevel3(stage);
+    } else if (effectiveFocusedLevel === 2 && level1Done) {
       onEnterLevel2(stage);
     } else {
       onEnterLevel1(stage);
+    }
+  }
+
+  function handleHeroLaunch() {
+    const targetStage = levelHeroCompleted ? 1 : nextStageForHero;
+    if (levelHeroTarget === 3) {
+      onEnterLevel3(targetStage);
+    } else if (levelHeroTarget === 2) {
+      onEnterLevel2(targetStage);
+    } else {
+      onEnterLevel1(targetStage);
     }
   }
 
@@ -92,23 +141,23 @@ export function QuestHub({
             <button
               type="button"
               data-start="true"
-              onClick={() =>
-                levelHeroTarget === 2
-                  ? onEnterLevel2(levelHeroCompleted ? 1 : nextStageForHero)
-                  : onEnterLevel1(levelHeroCompleted ? 1 : nextStageForHero)
-              }
+              onClick={handleHeroLaunch}
               className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-amber-200/70 bg-gradient-to-b from-amber-400 to-amber-500 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-[0_10px_28px_-8px_rgba(245,158,11,0.7)] transition-all duration-150 hover:-translate-y-0.5 hover:from-amber-300 hover:to-amber-400 sm:w-auto"
             >
               <span>
-                {l1CompletedCount === 0 && l2CompletedCount === 0
+                {l1CompletedCount === 0 && l2CompletedCount === 0 && l3CompletedCount === 0
                   ? 'Start Learning'
-                  : level2Done
-                    ? 'Replay Level 2'
-                    : level1Done
-                      ? l2CompletedCount > 0
-                        ? 'Continue Level 2'
-                        : 'Start Level 2'
-                      : 'Continue Learning'}
+                  : level3Done
+                    ? 'Replay Level 3'
+                    : level2Done
+                      ? l3CompletedCount > 0
+                        ? 'Continue Level 3'
+                        : 'Start Level 3'
+                      : level1Done
+                        ? l2CompletedCount > 0
+                          ? 'Continue Level 2'
+                          : 'Start Level 2'
+                        : 'Continue Learning'}
               </span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -207,17 +256,21 @@ export function QuestHub({
           </div>
           <div>
             <p className="text-xs font-semibold text-amber-300">
-              {effectiveFocusedLevel === 2 ? 'Unlocked · Playable Level' : 'Active Level'}
+              {effectiveFocusedLevel > 1 ? 'Unlocked · Playable Level' : 'Active Level'}
             </p>
             <h2 className="font-display text-lg font-bold text-white sm:text-xl">
-              {effectiveFocusedLevel === 2
-                ? `Level 2: ${ROADMAP_LEVELS[1].title}`
-                : `Level 1: ${ROADMAP_LEVELS[0].title}`}
+              {effectiveFocusedLevel === 3
+                ? `Level 3: ${ROADMAP_LEVELS[2].title}`
+                : effectiveFocusedLevel === 2
+                  ? `Level 2: ${ROADMAP_LEVELS[1].title}`
+                  : `Level 1: ${ROADMAP_LEVELS[0].title}`}
             </h2>
             <p className="text-sm text-slate-400">
-              {effectiveFocusedLevel === 2
-                ? 'Master int, float, char, double, constants, and a 3-round boss battle.'
-                : 'Learn how C began at Bell Labs and write your very first C program.'}
+              {effectiveFocusedLevel === 3
+                ? 'Master the 5 C tokens: keywords, identifier rules, assignment =, constants, and semicolons.'
+                : effectiveFocusedLevel === 2
+                  ? 'Master int, float, char, double, constants, and a 3-round boss battle.'
+                  : 'Learn how C began at Bell Labs and write your very first C program.'}
             </p>
           </div>
         </div>
@@ -227,15 +280,27 @@ export function QuestHub({
           onClick={() => launchFocusedLevel(nextIncompleteStage)}
           className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-lime-300/60 bg-gradient-to-b from-lime-400 to-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-[0_8px_22px_-6px_rgba(34,197,94,0.65)] transition-all hover:-translate-y-0.5 hover:from-lime-300 hover:to-emerald-400"
         >
-          <span>{effectiveFocusedLevel === 2 ? (level2Done ? 'Replay Level 2' : 'Go to Level 2') : (level1Done ? 'Replay Level 1' : 'Go to Level 1')}</span>
+          <span>
+            {effectiveFocusedLevel === 3
+              ? level3Done
+                ? 'Replay Level 3'
+                : 'Go to Level 3'
+              : effectiveFocusedLevel === 2
+                ? level2Done
+                  ? 'Replay Level 2'
+                  : 'Go to Level 2'
+                : level1Done
+                  ? 'Replay Level 1'
+                  : 'Go to Level 1'}
+          </span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </section>
 
-      {/* Level 1 / Level 2 Stage Strip with Switcher */}
+      {/* Level 1 / Level 2 / Level 3 Stage Strip with Switcher */}
       <section aria-label={`Level ${effectiveFocusedLevel} stages`} className="pt-1">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-          <div className="flex items-center gap-1.5 rounded-lg border border-slate-400/15 bg-[#0D1732] p-1">
+          <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-400/15 bg-[#0D1732] p-1">
             <button
               type="button"
               onClick={() => setFocusedLevel(1)}
@@ -262,6 +327,22 @@ export function QuestHub({
             >
               {!level1Done && <Lock className="h-3 w-3" aria-hidden="true" />}
               <span>Level 2 ({l2CompletedCount}/5)</span>
+            </button>
+            <button
+              type="button"
+              disabled={!level2Done}
+              title={level2Done ? 'View Level 3 stages' : 'Complete Level 2 to unlock Level 3'}
+              onClick={() => level2Done && setFocusedLevel(3)}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                !level2Done
+                  ? 'cursor-not-allowed text-slate-500 opacity-75'
+                  : effectiveFocusedLevel === 3
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              {!level2Done && <Lock className="h-3 w-3" aria-hidden="true" />}
+              <span>Level 3 ({l3CompletedCount}/5)</span>
             </button>
           </div>
           <span className="font-mono tabular-nums text-slate-200">

@@ -3,12 +3,14 @@ import { Award, Check, Coins, Flame, Star, User } from 'lucide-react';
 import { ALL_BADGES } from '../data/roadmap';
 import { LEVEL1_VIDEO_DURATION_SEC } from '../data/level1';
 import { LEVEL2_VIDEO_DURATION_SEC } from '../data/level2';
+import { LEVEL3_VIDEO_DURATION_SEC } from '../data/level3';
 import {
   EXTRA_HEART_COST_COINS,
   HINT_COST_COINS,
   RANK_TIERS,
   computeWatchPercent,
   getLevel2State,
+  getLevel3State,
   getPlayerCoins,
   getPlayerRank,
 } from '../game/questLogic';
@@ -27,14 +29,20 @@ export function ProfileView({ progress, onUpdateName }: ProfileViewProps) {
   const rank = getPlayerRank(progress.xp);
   const coins = getPlayerCoins(progress);
   const l2 = getLevel2State(progress);
+  const l3 = getLevel3State(progress);
   const watchPct = progress.videoWatched
     ? 100
     : computeWatchPercent(progress.videoMaxWatchedSec, LEVEL1_VIDEO_DURATION_SEC);
   const l2WatchPct = l2.videoWatched
     ? 100
     : computeWatchPercent(l2.videoMaxWatchedSec, LEVEL2_VIDEO_DURATION_SEC);
+  const l3WatchPct = l3.videoWatched
+    ? 100
+    : computeWatchPercent(l3.videoMaxWatchedSec, LEVEL3_VIDEO_DURATION_SEC);
   const totalStagesCleared =
-    progress.level1CompletedStages.length + l2.completedStages.length;
+    progress.level1CompletedStages.length +
+    l2.completedStages.length +
+    l3.completedStages.length;
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -137,7 +145,7 @@ export function ProfileView({ progress, onUpdateName }: ProfileViewProps) {
           <Flame className="h-5 w-5 text-orange-400" aria-hidden="true" />
           <p className="mt-2 text-xs text-slate-400">Stages Cleared</p>
           <p className="font-mono mt-0.5 text-2xl font-bold tabular-nums text-white">
-            {totalStagesCleared}/10
+            {totalStagesCleared}/15
           </p>
         </div>
         <div className="rounded-2xl border border-indigo-300/20 bg-[#121E3D] p-4">
@@ -150,7 +158,7 @@ export function ProfileView({ progress, onUpdateName }: ProfileViewProps) {
       </div>
 
       {/* Detailed Activity */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-indigo-300/20 bg-[#121E3D] p-5">
           <h3 className="font-display text-base font-bold text-white">
             Level 1 Breakdown
@@ -198,6 +206,32 @@ export function ProfileView({ progress, onUpdateName }: ProfileViewProps) {
               <dt className="text-xs text-slate-400">Coding Labs</dt>
               <dd className="font-mono mt-1 font-semibold tabular-nums text-amber-300">
                 {l2.solvedChallenges.length}/3
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="rounded-2xl border border-indigo-300/20 bg-[#121E3D] p-5">
+          <h3 className="font-display text-base font-bold text-white">
+            Level 3 Breakdown
+          </h3>
+          <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
+            <div>
+              <dt className="text-xs text-slate-400">Video Watched</dt>
+              <dd className="font-mono mt-1 font-semibold tabular-nums text-emerald-300">
+                {l3WatchPct}%
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-400">Best Quiz</dt>
+              <dd className="font-mono mt-1 font-semibold tabular-nums text-sky-300">
+                {l3.quizBestScore}/8
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-400">Coding Labs</dt>
+              <dd className="font-mono mt-1 font-semibold tabular-nums text-amber-300">
+                {l3.solvedChallenges.length}/3
               </dd>
             </div>
           </dl>

@@ -14,16 +14,16 @@ interface AiMentorDrawerProps {
 
 const STARTER_PROMPTS = [
   'Why do we include stdio.h in every program?',
-  'Explain return 0; in simple words',
+  'What are the 5 C tokens in int pyaar = 100;?',
   'What is the difference between int and float?',
-  'Why do we use a temp variable to swap?',
+  'Why are spaces not allowed in identifier names?',
 ];
 
 export function AiMentorDrawer({ open, stageContext, onClose }: AiMentorDrawerProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'model',
-      text: 'Hello! I am Ritchie AI. Ask me anything about Level 1 & Level 2 C topics — stdio.h, printf, variables, data types, or any challenge!',
+      text: 'Hello! I am Ritchie AI. Ask me anything about Level 1, Level 2 & Level 3 C topics — stdio.h, variables, data types, C tokens, keywords, identifiers, or any challenge!',
     },
   ]);
   const [input, setInput] = useState('');

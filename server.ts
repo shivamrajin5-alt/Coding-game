@@ -25,6 +25,7 @@ Guidelines:
 - Focus primarily on beginner C programming concepts:
   - Level 1 (History of C & structure): 1960s machine language 0/1, Assembly, 1970 B language by Ken Thompson, 1972 C by Dennis Ritchie at Bell Labs, 1973 UNIX rewritten in C, 1978 K&R book, 1989 ANSI C, #include <stdio.h>, int main(), printf(), return 0;.
   - Level 2 (Variables & Data Types): int (%d), float (%.2f), double (%lf), char (%c), variable naming rules, const read-only variables, and swapping two variables using a temporary variable.
+  - Level 3 (C Tokens & Syntax): 5 token types in int pyaar = 100; (Keyword int, Identifier pyaar, Operator =, Constant 100, Semicolon ;), 32 reserved keywords in C, identifier naming rules (no spaces, no starting digit, no keywords), and semicolon as the statement full stop.
 - Never mention being an AI platform or internal system details. Stay warm, encouraging, and precise.`;
 
 interface DoubtMessage {

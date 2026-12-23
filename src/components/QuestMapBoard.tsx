@@ -5,10 +5,12 @@ import type { RoadmapLevel } from '../types/quest';
 interface QuestMapBoardProps {
   level1Completed: boolean;
   level2Completed: boolean;
+  level3Completed: boolean;
   selectedLevelNumber: number;
   onSelectLevel: (levelNumber: number) => void;
   onPlayLevel1: () => void;
   onPlayLevel2: () => void;
+  onPlayLevel3: () => void;
 }
 
 const TOTAL_LEVELS = ROADMAP_LEVELS.length;
@@ -89,7 +91,7 @@ const S_CURVE_PATH_D = [
 const MAP_SHORT_LABELS: Record<number, string> = {
   1: 'History of C & Structure',
   2: 'Variables & Data Types',
-  3: 'C Tokens & Preprocessor',
+  3: 'C Tokens & Syntax',
   4: 'Input & Output',
   5: 'Operators & Expressions',
   6: 'Decision Making',
@@ -142,7 +144,8 @@ const MOBILE_S_PATH_D = ROADMAP_LEVELS.map((_, i) => {
 function getNodeState(
   level: RoadmapLevel,
   level1Completed: boolean,
-  level2Completed: boolean
+  level2Completed: boolean,
+  level3Completed: boolean
 ): 'completed' | 'active' | 'unlocked-next' | 'locked' {
   if (level.number === 1) {
     return level1Completed ? 'completed' : 'active';
@@ -151,7 +154,11 @@ function getNodeState(
     if (!level1Completed) return 'locked';
     return level2Completed ? 'completed' : 'active';
   }
-  if (level.number === 3 && level2Completed) {
+  if (level.number === 3) {
+    if (!level1Completed || !level2Completed) return 'locked';
+    return level3Completed ? 'completed' : 'active';
+  }
+  if (level.number === 4 && level3Completed) {
     return 'unlocked-next';
   }
   return 'locked';
@@ -160,14 +167,21 @@ function getNodeState(
 export function QuestMapBoard({
   level1Completed,
   level2Completed,
+  level3Completed,
   selectedLevelNumber,
   onSelectLevel,
   onPlayLevel1,
   onPlayLevel2,
+  onPlayLevel3,
 }: QuestMapBoardProps) {
   const selectedLevel =
     ROADMAP_LEVELS.find((l) => l.number === selectedLevelNumber) ?? ROADMAP_LEVELS[0];
-  const selectedState = getNodeState(selectedLevel, level1Completed, level2Completed);
+  const selectedState = getNodeState(
+    selectedLevel,
+    level1Completed,
+    level2Completed,
+    level3Completed
+  );
 
   return (
     <section aria-labelledby="quest-map-heading" className="space-y-5">
@@ -602,7 +616,12 @@ export function QuestMapBoard({
           {/* Interactive 20 Level Medallions anchored dead-center on the S-curve road */}
           {ROADMAP_LEVELS.map((level) => {
             const pos = MAP_NODE_POSITIONS[level.number];
-            const state = getNodeState(level, level1Completed, level2Completed);
+            const state = getNodeState(
+              level,
+              level1Completed,
+              level2Completed,
+              level3Completed
+            );
             const isSelected = level.number === selectedLevelNumber;
             const isFinale = level.number === TOTAL_LEVELS;
 
@@ -614,6 +633,7 @@ export function QuestMapBoard({
                 onDoubleClick={() => {
                   if (level.number === 1) onPlayLevel1();
                   if (level.number === 2 && level1Completed) onPlayLevel2();
+                  if (level.number === 3 && level1Completed && level2Completed) onPlayLevel3();
                 }}
                 style={{
                   left: `${(pos.x / MAP_W) * 100}%`,
@@ -779,7 +799,12 @@ export function QuestMapBoard({
 
           {ROADMAP_LEVELS.map((level, i) => {
             const pos = getMobileNodePos(i);
-            const state = getNodeState(level, level1Completed, level2Completed);
+            const state = getNodeState(
+              level,
+              level1Completed,
+              level2Completed,
+              level3Completed
+            );
             const isSelected = level.number === selectedLevelNumber;
             const isFinale = level.number === TOTAL_LEVELS;
 
@@ -924,6 +949,21 @@ export function QuestMapBoard({
             <span className="inline-flex items-center gap-2 rounded-xl border border-slate-400/20 bg-slate-800/80 px-5 py-3 text-sm font-semibold text-slate-400">
               <Lock className="h-4 w-4" aria-hidden="true" />
               <span>Locked · Complete Level 1 first</span>
+            </span>
+          ) : selectedLevel.number === 3 && level1Completed && level2Completed ? (
+            <button
+              type="button"
+              onClick={onPlayLevel3}
+              className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-amber-500 px-6 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-amber-500/25 transition-all hover:-translate-y-0.5 hover:bg-amber-400 sm:w-auto"
+            >
+              <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+              <span>{level3Completed ? 'Replay Level 3' : 'Enter Level 3'}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : selectedLevel.number === 3 ? (
+            <span className="inline-flex items-center gap-2 rounded-xl border border-slate-400/20 bg-slate-800/80 px-5 py-3 text-sm font-semibold text-slate-400">
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              <span>Locked · Complete Level 2 first</span>
             </span>
           ) : selectedState === 'unlocked-next' ? (
             <span className="inline-flex items-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/15 px-5 py-3 text-sm font-semibold text-sky-200">

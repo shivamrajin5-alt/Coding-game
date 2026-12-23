@@ -30,13 +30,14 @@ export const ROADMAP_LEVELS: RoadmapLevel[] = [
   },
   {
     number: 3,
-    title: 'C Tokens & Preprocessor',
-    subtitle: 'Explore keywords, identifiers, comments, #include headers, and #define macros.',
+    title: 'C Tokens & Syntax',
+    subtitle: 'Master the 5 C tokens: 32 keywords, identifier rules, assignment =, constants, and semicolons.',
     difficulty: 'Beginner',
-    estimatedMinutes: 20,
-    xpReward: 1100,
+    estimatedMinutes: 18,
+    xpReward: 930,
     status: 'locked',
-    topics: ['Keywords & identifiers', '#include & #define', 'Header files & comments'],
+    topics: ['32 Keywords & Identifiers', 'Assignment Operator =', 'Constants & Semicolon ;'],
+    specialChallenge: '3-Round Compiler Gatekeeper Boss',
   },
   {
     number: 4,
@@ -293,4 +294,51 @@ export const LEVEL2_BADGES: AchievementBadge[] = [
   },
 ];
 
-export const ALL_BADGES: AchievementBadge[] = [...LEVEL1_BADGES, ...LEVEL2_BADGES];
+export const LEVEL3_BADGES: AchievementBadge[] = [
+  {
+    id: 'l3_video_explorer',
+    title: 'Token Story Watcher',
+    description: 'Watched the full C Tokens & Syntax animated lesson.',
+    xpBonus: 150,
+    unlockedWhen: 'Complete Level 3 · Stage 1',
+    level: 3,
+  },
+  {
+    id: 'l3_token_scholar',
+    title: 'Token Rule Scholar',
+    description: 'Scored 6/8 or higher on the Easy & Medium C Tokens quiz.',
+    xpBonus: 200,
+    unlockedWhen: 'Score 6/8+ in Level 3 · Stage 2',
+    level: 3,
+  },
+  {
+    id: 'l3_syntax_smith',
+    title: 'Clean Syntax Smith',
+    description: 'Fixed missing semicolons, identifier spaces, and wrote all 5 C tokens.',
+    xpBonus: 300,
+    unlockedWhen: 'Solve all 3 coding challenges in Level 3 · Stage 3',
+    level: 3,
+  },
+  {
+    id: 'l3_token_architect',
+    title: 'Token Order Architect',
+    description: 'Ordered the 5 C tokens and assembled a compiler-approved program.',
+    xpBonus: 200,
+    unlockedWhen: 'Complete both puzzles in Level 3 · Stage 4',
+    level: 3,
+  },
+  {
+    id: 'l3_compiler_victor',
+    title: 'Level 3 Champion',
+    description: 'Defeated The Compiler Gatekeeper across all 3 boss rounds.',
+    xpBonus: 80,
+    unlockedWhen: 'Defeat the Level 3 Boss in Stage 5',
+    level: 3,
+  },
+];
+
+export const ALL_BADGES: AchievementBadge[] = [
+  ...LEVEL1_BADGES,
+  ...LEVEL2_BADGES,
+  ...LEVEL3_BADGES,
+];

@@ -15,12 +15,17 @@ import {
   formatTimeMmSs,
   getEarnedCoins,
   getLevel2State,
+  getLevel3State,
   getPlayerCoins,
   getPlayerRank,
   isLevel1Completed,
+  isLevel2Completed,
   isLevel2Unlocked,
+  isLevel3Completed,
+  isLevel3Unlocked,
   isStageUnlocked,
   markLevel2StageCompleted,
+  markLevel3StageCompleted,
   markStageCompleted,
   moveArrayItem,
   seededShuffle,
@@ -40,6 +45,13 @@ import {
   LEVEL2_SWAP_ASSEMBLY_LINES,
   LEVEL2_TYPE_ORDER_ITEMS,
 } from '../data/level2';
+import {
+  LEVEL3_ASSEMBLY_LINES,
+  LEVEL3_BOSS_QUESTIONS,
+  LEVEL3_CODING_CHALLENGES,
+  LEVEL3_MCQS,
+  LEVEL3_TOKEN_ORDER_ITEMS,
+} from '../data/level3';
 
 test('cEvaluator accepts valid Hello C solution', () => {
   const challenge = LEVEL1_CODING_CHALLENGES[0];
@@ -321,4 +333,89 @@ test('Level 2 stays strictly locked until Level 1 is completed', () => {
   assert.equal(isLevel1Completed(completedL1), true);
   assert.equal(isLevel2Unlocked(completedL1), true);
 });
+
+test('level 3 MCQs, coding challenges, puzzles, and boss follow C Tokens lesson & beginner rules', () => {
+  const l3Diffs = LEVEL3_MCQS.map((q) => q.difficulty);
+  assert.equal(LEVEL3_MCQS.length, 8);
+  assert.ok(l3Diffs.includes('Easy'));
+  assert.ok(l3Diffs.includes('Medium'));
+  assert.ok(!l3Diffs.includes('Hard'));
+
+  for (const ch of LEVEL3_CODING_CHALLENGES) {
+    const pass = evaluateCCode(ch.solutionCode, ch);
+    assert.equal(pass.success, true, `Expected ${ch.id} solution to pass: ${pass.errors.join('; ')}`);
+    const failStarter = evaluateCCode(ch.starterCode, ch);
+    assert.equal(failStarter.success, false, `Expected ${ch.id} starter code to fail before fixing`);
+  }
+
+  assert.equal(
+    checkOrderMatch(
+      LEVEL3_TOKEN_ORDER_ITEMS.map((i) => i.id),
+      LEVEL3_TOKEN_ORDER_ITEMS
+    ).allCorrect,
+    true
+  );
+  assert.equal(
+    checkOrderMatch(
+      LEVEL3_ASSEMBLY_LINES.map((i) => i.id),
+      LEVEL3_ASSEMBLY_LINES
+    ).allCorrect,
+    true
+  );
+
+  assert.equal(LEVEL3_BOSS_QUESTIONS.length, 3);
+  assert.equal(computeBossRewardXp(LEVEL3_BOSS_QUESTIONS), 80);
+  assert.deepEqual(
+    LEVEL3_BOSS_QUESTIONS.map((q) => ({
+      round: q.roundLabel,
+      title: q.challengeTitle,
+      xp: q.xp,
+      difficulty: q.difficulty,
+    })),
+    [
+      { round: 'Round 1', title: 'Predict the Output', xp: 20, difficulty: 'Easy' },
+      { round: 'Round 2', title: 'Find the Bug', xp: 30, difficulty: 'Easy' },
+      { round: 'Round 3', title: 'Code Detective', xp: 30, difficulty: 'Medium' },
+    ]
+  );
+
+  const afterL3S1 = markLevel3StageCompleted(DEFAULT_PROGRESS, 1, 150, 'l3_video_explorer', {
+    videoWatched: true,
+  });
+  assert.equal(afterL3S1.xp, 150);
+  assert.equal(getLevel3State(afterL3S1).completedStages.includes(1), true);
+  assert.ok(afterL3S1.unlockedBadges.includes('l3_video_explorer'));
+  const repeated = markLevel3StageCompleted(afterL3S1, 1, 150, 'l3_video_explorer');
+  assert.equal(repeated.xp, 150);
+});
+
+test('Level 3 stays strictly locked until Level 2 is completed', () => {
+  assert.equal(isLevel2Completed(DEFAULT_PROGRESS), false);
+  assert.equal(isLevel3Unlocked(DEFAULT_PROGRESS), false);
+
+  const completedL1Only = {
+    ...DEFAULT_PROGRESS,
+    level1CompletedStages: [1, 2, 3, 4, 5] as (1 | 2 | 3 | 4 | 5)[],
+    bossDefeated: true,
+  };
+  assert.equal(isLevel2Unlocked(completedL1Only), true);
+  assert.equal(isLevel2Completed(completedL1Only), false);
+  assert.equal(isLevel3Unlocked(completedL1Only), false);
+
+  const partialL2 = markLevel2StageCompleted(completedL1Only, 4, 100);
+  assert.equal(isLevel3Unlocked(partialL2), false);
+
+  const completedL2 = markLevel2StageCompleted(partialL2, 5, 80, 'l2_vault_breaker', {
+    bossDefeated: true,
+  });
+  assert.equal(isLevel2Completed(completedL2), true);
+  assert.equal(isLevel3Unlocked(completedL2), true);
+  assert.equal(isLevel3Completed(completedL2), false);
+
+  const completedL3 = markLevel3StageCompleted(completedL2, 5, 80, 'l3_compiler_victor', {
+    bossDefeated: true,
+  });
+  assert.equal(isLevel3Completed(completedL3), true);
+});
+
 

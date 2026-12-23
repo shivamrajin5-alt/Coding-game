@@ -221,6 +221,10 @@ function executeMainStatements(
         const name = parts[0].trim();
         if (!/^[a-zA-Z_]\w*$/.test(name)) continue;
         if (parts.length === 2) {
+          if (/\r?\n\s*(printf|return|int|float|double|char)\b/.test(parts[1])) {
+            errors.push(`Missing semicolon ; after int ${name} = ... (each statement must end with ;).`);
+            continue;
+          }
           const evaluated = evalSimpleExpr(parts[1], vars);
           if (evaluated) {
             vars[name] = {

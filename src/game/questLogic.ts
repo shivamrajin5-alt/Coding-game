@@ -34,10 +34,10 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
   playerName: 'C Explorer',
   coinsSpent: 0,
   level2: { ...DEFAULT_LEVEL_STATE },
+  level3: { ...DEFAULT_LEVEL_STATE },
 };
 
-export function getLevel2State(progress: PlayerProgress): LevelProgressState {
-  const raw = progress.level2;
+function sanitizeLevelState(raw: LevelProgressState | undefined): LevelProgressState {
   if (!raw) return { ...DEFAULT_LEVEL_STATE };
   return {
     ...DEFAULT_LEVEL_STATE,
@@ -51,6 +51,14 @@ export function getLevel2State(progress: PlayerProgress): LevelProgressState {
         ? raw.videoMaxWatchedSec
         : 0,
   };
+}
+
+export function getLevel2State(progress: PlayerProgress): LevelProgressState {
+  return sanitizeLevelState(progress.level2);
+}
+
+export function getLevel3State(progress: PlayerProgress): LevelProgressState {
+  return sanitizeLevelState(progress.level3);
 }
 
 export function markLevel2StageCompleted(
@@ -78,6 +86,37 @@ export function markLevel2StageCompleted(
     unlockedBadges,
     level2: {
       ...l2,
+      ...patch,
+      completedStages,
+    },
+  };
+}
+
+export function markLevel3StageCompleted(
+  progress: PlayerProgress,
+  stage: StageId,
+  xpReward: number,
+  badgeId?: string,
+  patch?: Partial<LevelProgressState>
+): PlayerProgress {
+  const l3 = getLevel3State(progress);
+  const alreadyDone = l3.completedStages.includes(stage);
+  const completedStages = alreadyDone
+    ? l3.completedStages
+    : [...l3.completedStages, stage].sort((a, b) => a - b);
+
+  const unlockedBadges =
+    badgeId && !progress.unlockedBadges.includes(badgeId)
+      ? [...progress.unlockedBadges, badgeId]
+      : progress.unlockedBadges;
+
+  return {
+    ...progress,
+    xp: alreadyDone ? progress.xp : progress.xp + xpReward,
+    streak: alreadyDone ? progress.streak : progress.streak + 1,
+    unlockedBadges,
+    level3: {
+      ...l3,
       ...patch,
       completedStages,
     },
@@ -144,6 +183,20 @@ export function isLevel1Completed(progress: PlayerProgress): boolean {
 
 export function isLevel2Unlocked(progress: PlayerProgress): boolean {
   return isLevel1Completed(progress);
+}
+
+export function isLevel2Completed(progress: PlayerProgress): boolean {
+  const l2 = getLevel2State(progress);
+  return Boolean(l2.bossDefeated || l2.completedStages.includes(5));
+}
+
+export function isLevel3Unlocked(progress: PlayerProgress): boolean {
+  return isLevel1Completed(progress) && isLevel2Completed(progress);
+}
+
+export function isLevel3Completed(progress: PlayerProgress): boolean {
+  const l3 = getLevel3State(progress);
+  return Boolean(l3.bossDefeated || l3.completedStages.includes(5));
 }
 
 export function getNextStage(current: StageId): StageId {
@@ -313,6 +366,7 @@ export function loadProgress(): PlayerProgress {
       solvedChallenges: Array.isArray(parsed.solvedChallenges) ? parsed.solvedChallenges : [],
       unlockedBadges: Array.isArray(parsed.unlockedBadges) ? parsed.unlockedBadges : [],
       level2: getLevel2State({ ...DEFAULT_PROGRESS, ...parsed }),
+      level3: getLevel3State({ ...DEFAULT_PROGRESS, ...parsed }),
     };
   } catch {
     return DEFAULT_PROGRESS;
