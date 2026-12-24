@@ -39,7 +39,8 @@ const MAX_HEARTS = 3;
 function getRoundIcon(index: number) {
   if (index === 0) return Terminal;
   if (index === 1) return Bug;
-  return SearchCode;
+  if (index === 2) return SearchCode;
+  return Shield;
 }
 
 export function Stage5Boss({
@@ -157,10 +158,18 @@ export function Stage5Boss({
     setSolvedCurrent(false);
     setRewardClaimedThisRun(false);
     setOutcome('playing');
+    const roundNames = questions.map((q) => q.challengeTitle).join(', ');
     setBattleLog(
-      `New battle started! Clear Predict the Output, Find the Bug, and Code Detective to earn ${TOTAL_BOSS_XP} XP.`
+      `New battle started! Clear all ${BOSS_MAX_HP} rounds (${roundNames}) to earn ${TOTAL_BOSS_XP} XP.`
     );
   }
+
+  const accentHex =
+    levelNumber === 4 ? '#22D3EE' : levelNumber === 2 ? '#A78BFA' : '#F59E0B';
+  const accentTextHex =
+    levelNumber === 4 ? '#67E8F9' : levelNumber === 2 ? '#C4B5FD' : '#38BDF8';
+  const accentHpClass =
+    levelNumber === 4 ? 'bg-cyan-400' : levelNumber === 2 ? 'bg-violet-400' : 'bg-amber-400';
 
   if (outcome === 'victory') {
     return (
@@ -175,7 +184,8 @@ export function Stage5Boss({
           Victory! {bossName} Defeated
         </h2>
         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-300">
-          You cleared all 3 boss rounds — Predict the Output, Find the Bug, and Code Detective.
+          You cleared all {BOSS_MAX_HP} boss rounds —{' '}
+          {questions.map((q) => q.challengeTitle).join(', ')}.
         </p>
 
         {/* Round-by-Round Reward Breakdown */}
@@ -276,10 +286,12 @@ export function Stage5Boss({
 
   return (
     <div className="animate-cq-fade-up space-y-5">
-      {/* 3-Round Battle Flow Strip */}
+      {/* Round Battle Flow Strip */}
       <div
         aria-label="Boss challenge rounds"
-        className="grid gap-2.5 sm:grid-cols-3"
+        className={`grid gap-2.5 ${
+          questions.length === 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'
+        }`}
       >
         {questions.map((round, idx) => {
           const Icon = getRoundIcon(idx);
@@ -352,7 +364,7 @@ export function Stage5Boss({
                 <radialGradient id={`bossGlow-${levelNumber}`} cx="50%" cy="50%" r="50%">
                   <stop
                     offset="0%"
-                    stopColor={bossShake ? '#F43F5E' : levelNumber === 2 ? '#A78BFA' : '#F59E0B'}
+                    stopColor={bossShake ? '#F43F5E' : accentHex}
                     stopOpacity="0.34"
                   />
                   <stop offset="100%" stopColor="#0B1020" stopOpacity="0" />
@@ -372,7 +384,7 @@ export function Stage5Boss({
               <polygon
                 points="90,18 134,44 134,102 90,128 46,102 46,44"
                 fill={bossShake ? '#4C1D24' : '#18223D'}
-                stroke={bossShake ? '#FB7185' : levelNumber === 2 ? '#A78BFA' : '#F59E0B'}
+                stroke={bossShake ? '#FB7185' : accentHex}
                 strokeWidth="2.5"
               />
               <rect
@@ -382,14 +394,14 @@ export function Stage5Boss({
                 height="24"
                 rx="6"
                 fill="#0B1020"
-                stroke={levelNumber === 2 ? '#C4B5FD' : '#38BDF8'}
+                stroke={accentTextHex}
                 strokeWidth="1.5"
               />
               <text
                 x="90"
                 y="70"
                 textAnchor="middle"
-                fill={bossShake ? '#FB7185' : levelNumber === 2 ? '#C4B5FD' : '#38BDF8'}
+                fill={bossShake ? '#FB7185' : accentTextHex}
                 fontFamily="JetBrains Mono, monospace"
                 fontSize="11"
                 fontWeight="700"
@@ -398,7 +410,7 @@ export function Stage5Boss({
               </text>
               <polygon
                 points="90,86 102,98 90,110 78,98"
-                fill={bossHp <= 1 ? '#F43F5E' : levelNumber === 2 ? '#A78BFA' : '#FBBF24'}
+                fill={bossHp <= 1 ? '#F43F5E' : accentHex}
               />
             </svg>
           </div>
@@ -451,7 +463,7 @@ export function Stage5Boss({
               </div>
             </div>
 
-            {/* 3-Segment Boss HP Bar */}
+            {/* Segmented Boss HP Bar */}
             <div>
               <div className="mb-1.5 flex items-center justify-between text-xs">
                 <span className="inline-flex items-center gap-1.5 font-medium text-slate-300">
@@ -462,16 +474,16 @@ export function Stage5Boss({
                   {bossHp}/{BOSS_MAX_HP}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div
+                className={`grid gap-2 ${
+                  questions.length === 4 ? 'grid-cols-4' : 'grid-cols-3'
+                }`}
+              >
                 {Array.from({ length: BOSS_MAX_HP }, (_, i) => (
                   <div
                     key={i}
                     className={`h-3 rounded-sm transition-colors duration-200 ${
-                      i < bossHp
-                        ? levelNumber === 2
-                          ? 'bg-violet-400'
-                          : 'bg-amber-400'
-                        : 'bg-slate-800'
+                      i < bossHp ? accentHpClass : 'bg-slate-800'
                     }`}
                   />
                 ))}

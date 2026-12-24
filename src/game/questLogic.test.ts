@@ -16,6 +16,7 @@ import {
   getEarnedCoins,
   getLevel2State,
   getLevel3State,
+  getLevel4State,
   getPlayerCoins,
   getPlayerRank,
   isLevel1Completed,
@@ -23,9 +24,12 @@ import {
   isLevel2Unlocked,
   isLevel3Completed,
   isLevel3Unlocked,
+  isLevel4Completed,
+  isLevel4Unlocked,
   isStageUnlocked,
   markLevel2StageCompleted,
   markLevel3StageCompleted,
+  markLevel4StageCompleted,
   markStageCompleted,
   moveArrayItem,
   seededShuffle,
@@ -52,6 +56,13 @@ import {
   LEVEL3_MCQS,
   LEVEL3_TOKEN_ORDER_ITEMS,
 } from '../data/level3';
+import {
+  LEVEL4_BOSS_QUESTIONS,
+  LEVEL4_CODING_CHALLENGES,
+  LEVEL4_IO_ASSEMBLY_LINES,
+  LEVEL4_MCQS,
+  LEVEL4_SPECIFIER_ORDER_ITEMS,
+} from '../data/level4';
 
 test('cEvaluator accepts valid Hello C solution', () => {
   const challenge = LEVEL1_CODING_CHALLENGES[0];
@@ -416,6 +427,110 @@ test('Level 3 stays strictly locked until Level 2 is completed', () => {
     bossDefeated: true,
   });
   assert.equal(isLevel3Completed(completedL3), true);
+});
+
+test('level 4 MCQs, scanf coding challenges, puzzles, and tricky 4-round boss totaling 150 XP', () => {
+  const l4Diffs = LEVEL4_MCQS.map((q) => q.difficulty);
+  assert.equal(LEVEL4_MCQS.length, 8);
+  assert.ok(l4Diffs.includes('Easy'));
+  assert.ok(l4Diffs.includes('Medium'));
+  assert.ok(!l4Diffs.includes('Hard'));
+
+  for (const ch of LEVEL4_CODING_CHALLENGES) {
+    const pass = evaluateCCode(ch.solutionCode, ch);
+    assert.equal(pass.success, true, `Expected ${ch.id} solution to pass: ${pass.errors.join('; ')}`);
+    const failStarter = evaluateCCode(ch.starterCode, ch);
+    assert.equal(failStarter.success, false, `Expected ${ch.id} starter code to fail before fixing`);
+  }
+
+  // Catch missing & and wrong %f on int in Challenge 2
+  const ageChallenge = LEVEL4_CODING_CHALLENGES[1];
+  const missingAmp = evaluateCCode(
+    `#include <stdio.h>\nint main() { int age = 0; scanf("%d", age); printf("Your age is %d", age); return 0; }`,
+    ageChallenge
+  );
+  assert.equal(missingAmp.success, false);
+  assert.ok(missingAmp.errors.some((e) => e.includes('&')));
+
+  // Catch %f instead of %lf for double in Challenge 3
+  const doubleChallenge = LEVEL4_CODING_CHALLENGES[2];
+  const wrongDoubleSpec = evaluateCCode(
+    `#include <stdio.h>\nint main() { double marks = 0; scanf("%f", &marks); printf("Marks: %.2f", marks); return 0; }`,
+    doubleChallenge
+  );
+  assert.equal(wrongDoubleSpec.success, false);
+  assert.ok(wrongDoubleSpec.errors.some((e) => e.includes('%lf')));
+
+  assert.equal(
+    checkOrderMatch(
+      LEVEL4_SPECIFIER_ORDER_ITEMS.map((i) => i.id),
+      LEVEL4_SPECIFIER_ORDER_ITEMS
+    ).allCorrect,
+    true
+  );
+  assert.equal(
+    checkOrderMatch(
+      LEVEL4_IO_ASSEMBLY_LINES.map((i) => i.id),
+      LEVEL4_IO_ASSEMBLY_LINES
+    ).allCorrect,
+    true
+  );
+
+  assert.equal(LEVEL4_BOSS_QUESTIONS.length, 4);
+  assert.equal(computeBossRewardXp(LEVEL4_BOSS_QUESTIONS), 150);
+  assert.deepEqual(
+    LEVEL4_BOSS_QUESTIONS.map((q) => ({
+      round: q.roundLabel,
+      xp: q.xp,
+      difficulty: q.difficulty,
+    })),
+    [
+      { round: 'Round 1', xp: 30, difficulty: 'Medium' },
+      { round: 'Round 2', xp: 35, difficulty: 'Hard' },
+      { round: 'Round 3', xp: 40, difficulty: 'Hard' },
+      { round: 'Round 4', xp: 45, difficulty: 'Hard' },
+    ]
+  );
+
+  const afterL4S1 = markLevel4StageCompleted(DEFAULT_PROGRESS, 1, 150, 'l4_video_explorer', {
+    videoWatched: true,
+  });
+  assert.equal(afterL4S1.xp, 150);
+  assert.equal(getLevel4State(afterL4S1).completedStages.includes(1), true);
+  assert.ok(afterL4S1.unlockedBadges.includes('l4_video_explorer'));
+  const repeated = markLevel4StageCompleted(afterL4S1, 1, 150, 'l4_video_explorer');
+  assert.equal(repeated.xp, 150);
+});
+
+test('Level 4 stays strictly locked until Levels 1, 2, and 3 are completed', () => {
+  assert.equal(isLevel4Unlocked(DEFAULT_PROGRESS), false);
+  assert.equal(isLevel4Completed(DEFAULT_PROGRESS), false);
+
+  const l1Done = {
+    ...DEFAULT_PROGRESS,
+    level1CompletedStages: [1, 2, 3, 4, 5] as (1 | 2 | 3 | 4 | 5)[],
+    bossDefeated: true,
+  };
+  assert.equal(isLevel4Unlocked(l1Done), false);
+
+  const l2Done = markLevel2StageCompleted(l1Done, 5, 80, 'l2_vault_breaker', {
+    bossDefeated: true,
+  });
+  assert.equal(isLevel4Unlocked(l2Done), false);
+
+  const l3Partial = markLevel3StageCompleted(l2Done, 4, 100);
+  assert.equal(isLevel4Unlocked(l3Partial), false);
+
+  const l3Done = markLevel3StageCompleted(l3Partial, 5, 80, 'l3_compiler_victor', {
+    bossDefeated: true,
+  });
+  assert.equal(isLevel4Unlocked(l3Done), true);
+  assert.equal(isLevel4Completed(l3Done), false);
+
+  const l4Done = markLevel4StageCompleted(l3Done, 5, 150, 'l4_conversation_master', {
+    bossDefeated: true,
+  });
+  assert.equal(isLevel4Completed(l4Done), true);
 });
 
 

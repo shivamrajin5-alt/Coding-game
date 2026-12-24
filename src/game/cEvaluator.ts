@@ -151,12 +151,21 @@ function splitPrintfArgs(argsRaw: string): string[] {
 
 function executeMainStatements(
   code: string,
-  errors: string[]
-): { vars: Record<string, VarEntry>; stdout: string; usedTempSwap: boolean; usedTypeCast: boolean } {
+  errors: string[],
+  sampleInputs: (string | number)[] = []
+): {
+  vars: Record<string, VarEntry>;
+  stdout: string;
+  usedTempSwap: boolean;
+  usedTypeCast: boolean;
+  usedScanf: boolean;
+} {
   const vars: Record<string, VarEntry> = {};
   const outputs: string[] = [];
   let usedTempSwap = false;
   let usedTypeCast = /\(\s*(float|double)\s*\)/.test(code);
+  let usedScanf = false;
+  let inputCursor = 0;
 
   const mainMatch = /\bint\s+main\s*\(\s*(?:void)?\s*\)\s*\{([\s\S]*)\}/.exec(code);
   const body = mainMatch ? mainMatch[1] : code;
@@ -206,6 +215,82 @@ function executeMainStatements(
       });
 
       outputs.push(formatted);
+      continue;
+    }
+
+    // scanf(...)
+    const scanfMatch = /^scanf\s*\(([\s\S]*)\)$/.exec(stmt);
+    if (scanfMatch) {
+      usedScanf = true;
+      const args = splitPrintfArgs(scanfMatch[1].trim());
+      if (args.length < 2) {
+        errors.push('scanf() needs a format specifier and a variable address, e.g. scanf("%d", &age);.');
+        continue;
+      }
+      const fmtMatch = /^"((?:\\.|[^"\\])*)"$/.exec(args[0]);
+      if (!fmtMatch) {
+        errors.push('Place your format specifier inside double quotes "..." inside scanf().');
+        continue;
+      }
+      const specifiers = [...fmtMatch[1].matchAll(/%(lf|lld|d|f|c|s|u)/g)].map((m) => m[1]);
+      if (specifiers.length === 0) {
+        errors.push('Add a format specifier like %d, %f, %lf, or %c inside scanf().');
+        continue;
+      }
+      const restArgs = args.slice(1);
+      specifiers.forEach((spec, idx) => {
+        const rawArg = restArgs[idx]?.trim() ?? '';
+        if (!rawArg) {
+          errors.push(`scanf() used "%${spec}" without a matching variable.`);
+          return;
+        }
+        const addrMatch = /^&\s*([a-zA-Z_]\w*)$/.exec(rawArg);
+        if (spec !== 's' && !addrMatch) {
+          const bareName = rawArg.replace(/^&\s*/, '');
+          errors.push(
+            `Missing address operator & before "${bareName}" in scanf(). Use &${bareName} so scanf knows where to store input.`
+          );
+          return;
+        }
+        const varName = addrMatch ? addrMatch[1] : rawArg;
+        if (!Object.prototype.hasOwnProperty.call(vars, varName)) {
+          errors.push(`Variable "${varName}" is not declared yet before scanf().`);
+          return;
+        }
+        const entry = vars[varName];
+        if (entry.type === 'double' && spec !== 'lf') {
+          errors.push(`Use "%lf" (not "%${spec}") when reading a double variable "${varName}" with scanf().`);
+          return;
+        }
+        if (entry.type === 'float' && spec !== 'f') {
+          errors.push(`Use "%f" (not "%${spec}") when reading a float variable "${varName}" with scanf().`);
+          return;
+        }
+        if (entry.type === 'int' && spec !== 'd' && spec !== 'u') {
+          errors.push(`Use "%d" (not "%${spec}") when reading an int variable "${varName}" with scanf().`);
+          return;
+        }
+        if (entry.type === 'char' && spec !== 'c' && spec !== 's') {
+          errors.push(`Use "%c" (not "%${spec}") when reading a char variable "${varName}" with scanf().`);
+          return;
+        }
+        const sample = sampleInputs[inputCursor];
+        inputCursor += 1;
+        if (sample !== undefined) {
+          if (spec === 'c') {
+            const strVal = String(sample);
+            vars[varName] = { type: 'char', value: strVal.charCodeAt(0) };
+          } else {
+            const num = typeof sample === 'number' ? sample : Number.parseFloat(String(sample));
+            if (Number.isFinite(num)) {
+              vars[varName] = {
+                type: entry.type,
+                value: entry.type === 'int' ? Math.trunc(num) : num,
+              };
+            }
+          }
+        }
+      });
       continue;
     }
 
@@ -264,7 +349,7 @@ function executeMainStatements(
     }
   }
 
-  return { vars, stdout: outputs.join(''), usedTempSwap, usedTypeCast };
+  return { vars, stdout: outputs.join(''), usedTempSwap, usedTypeCast, usedScanf };
 }
 
 export function normalizeOutput(text: string): string {
@@ -310,9 +395,16 @@ export function evaluateCCode(code: string, challenge: CodingChallenge): EvalRes
     errors.push('Add return 0; at the end of main() to signal zero errors.');
   }
 
-  const exec = hasPrintfCall
-    ? executeMainStatements(cleaned, errors)
-    : { vars: {} as Record<string, VarEntry>, stdout: '', usedTempSwap: false, usedTypeCast: false };
+  const exec =
+    hasPrintfCall || /\bscanf\s*\(/.test(cleaned)
+      ? executeMainStatements(cleaned, errors, challenge.sampleInputs ?? [])
+      : {
+          vars: {} as Record<string, VarEntry>,
+          stdout: '',
+          usedTempSwap: false,
+          usedTypeCast: false,
+          usedScanf: false,
+        };
 
   const requiredVar = challenge.requiredChecks.requireVariable;
   const hasRequiredVar = requiredVar
@@ -368,6 +460,14 @@ export function evaluateCCode(code: string, challenge: CodingChallenge): EvalRes
     errors.push(`Output does not match. Expected: "${expectedNorm.replace(/\n/g, '\\n')}"`);
   }
 
+  const hasScanfRequirement = challenge.requiredChecks.requireScanf
+    ? exec.usedScanf
+    : true;
+
+  if (challenge.requiredChecks.requireScanf && !hasScanfRequirement) {
+    errors.push('Use scanf(...) with & to read user input.');
+  }
+
   const checklist: EvalResult['checklist'] = [
     { label: '#include <stdio.h>', passed: hasInclude },
     { label: 'int main() { }', passed: hasMain && bracesBalanced },
@@ -375,6 +475,16 @@ export function evaluateCCode(code: string, challenge: CodingChallenge): EvalRes
     { label: 'return 0;', passed: hasReturnZero },
   ];
 
+  if (challenge.requiredChecks.requireScanf) {
+    checklist.push({
+      label: 'scanf(...) with valid specifier & &',
+      passed:
+        hasScanfRequirement &&
+        !errors.some(
+          (e) => e.includes('scanf') || e.includes('address operator') || e.includes('Use "%')
+        ),
+    });
+  }
   if (requiredVar) {
     checklist.push({
       label: `int ${requiredVar.name} = ${requiredVar.value};`,
@@ -409,7 +519,8 @@ export function evaluateCCode(code: string, challenge: CodingChallenge): EvalRes
     outputMatched &&
     includesAll &&
     hasCastRequirement &&
-    hasSwapRequirement;
+    hasSwapRequirement &&
+    hasScanfRequirement;
 
   return {
     success,

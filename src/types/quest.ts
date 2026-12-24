@@ -1,6 +1,6 @@
 export type StageId = 1 | 2 | 3 | 4 | 5;
 
-export type LevelId = 1 | 2 | 3;
+export type LevelId = 1 | 2 | 3 | 4;
 
 export type QuestionDifficulty = 'Easy' | 'Medium' | 'Hard';
 
@@ -13,7 +13,8 @@ export type AppView =
   | 'settings'
   | 'level1'
   | 'level2'
-  | 'level3';
+  | 'level3'
+  | 'level4';
 
 export interface VideoChapter {
   id: string;
@@ -49,12 +50,14 @@ export interface CodingChallenge {
   starterCode: string;
   solutionCode: string;
   expectedOutput: string;
+  sampleInputs?: (string | number)[];
   requiredChecks: {
     mustInclude?: string[];
     requireVariable?: { name: string; value: number };
     requireNewline?: boolean;
     requireTempSwap?: boolean;
     requireTypeCast?: boolean;
+    requireScanf?: boolean;
   };
   xp: number;
 }
@@ -205,4 +208,5 @@ export interface PlayerProgress {
   coinsSpent?: number;
   level2?: LevelProgressState;
   level3?: LevelProgressState;
+  level4?: LevelProgressState;
 }

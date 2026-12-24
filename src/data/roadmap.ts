@@ -42,12 +42,13 @@ export const ROADMAP_LEVELS: RoadmapLevel[] = [
   {
     number: 4,
     title: 'Input & Output',
-    subtitle: 'Read user input with scanf and format clean terminal output with printf and escape sequences.',
+    subtitle: 'Have two-way conversations with C using printf(), scanf(), & address operator, and format specifiers.',
     difficulty: 'Beginner',
     estimatedMinutes: 20,
-    xpReward: 1200,
+    xpReward: 1010,
     status: 'locked',
-    topics: ['printf & format specifiers', 'scanf & address operator &', 'Escape sequences'],
+    topics: ['printf() & scanf()', 'Ampersand & memory address', '%d, %f, %c, %s & %lf'],
+    specialChallenge: '4-Round Tricky Conversation Boss',
   },
   {
     number: 5,
@@ -337,8 +338,52 @@ export const LEVEL3_BADGES: AchievementBadge[] = [
   },
 ];
 
+export const LEVEL4_BADGES: AchievementBadge[] = [
+  {
+    id: 'l4_video_explorer',
+    title: 'First Conversation Watcher',
+    description: 'Watched the full Input & Output animated lesson.',
+    xpBonus: 150,
+    unlockedWhen: 'Complete Level 4 · Stage 1',
+    level: 4,
+  },
+  {
+    id: 'l4_io_scholar',
+    title: 'Specifier Specialist',
+    description: 'Scored 6/8 or higher on the Input & Output quiz.',
+    xpBonus: 200,
+    unlockedWhen: 'Score 6/8+ in Level 4 · Stage 2',
+    level: 4,
+  },
+  {
+    id: 'l4_scanf_smith',
+    title: 'Interactive Coder',
+    description: 'Mastered printf(), scanf("%d", &age), and double %lf input.',
+    xpBonus: 310,
+    unlockedWhen: 'Solve all 3 coding challenges in Level 4 · Stage 3',
+    level: 4,
+  },
+  {
+    id: 'l4_io_architect',
+    title: 'I/O Flow Architect',
+    description: 'Unlocked all format specifiers and assembled the interactive age program.',
+    xpBonus: 200,
+    unlockedWhen: 'Complete both puzzles in Level 4 · Stage 4',
+    level: 4,
+  },
+  {
+    id: 'l4_conversation_master',
+    title: 'Level 4 Champion',
+    description: 'Solved all 4 tricky traps and defeated The Conversation Keeper.',
+    xpBonus: 150,
+    unlockedWhen: 'Defeat the Level 4 Boss in Stage 5',
+    level: 4,
+  },
+];
+
 export const ALL_BADGES: AchievementBadge[] = [
   ...LEVEL1_BADGES,
   ...LEVEL2_BADGES,
   ...LEVEL3_BADGES,
+  ...LEVEL4_BADGES,
 ];
