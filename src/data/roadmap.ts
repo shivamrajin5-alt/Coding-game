@@ -53,12 +53,13 @@ export const ROADMAP_LEVELS: RoadmapLevel[] = [
   {
     number: 5,
     title: 'Operators & Expressions',
-    subtitle: 'Combine values using arithmetic, relational, logical, assignment, and bitwise operators.',
+    subtitle: 'Calculate and compare values using arithmetic, %, relational, logical, assignment, ++/-- and precedence.',
     difficulty: 'Easy',
-    estimatedMinutes: 25,
-    xpReward: 1300,
+    estimatedMinutes: 22,
+    xpReward: 930,
     status: 'locked',
-    topics: ['Arithmetic & modulo', 'Relational & logical', 'Operator precedence'],
+    topics: ['Arithmetic & % remainder', 'Relational & logical (&& || !)', '+=, ++/-- & precedence'],
+    specialChallenge: '3-Round Operator Oracle Boss',
   },
   {
     number: 6,
@@ -381,9 +382,53 @@ export const LEVEL4_BADGES: AchievementBadge[] = [
   },
 ];
 
+export const LEVEL5_BADGES: AchievementBadge[] = [
+  {
+    id: 'l5_video_explorer',
+    title: 'Operator Story Watcher',
+    description: 'Watched the full Pyaar Ka Calculation — Operators animated lesson.',
+    xpBonus: 150,
+    unlockedWhen: 'Complete Level 5 · Stage 1',
+    level: 5,
+  },
+  {
+    id: 'l5_operator_scholar',
+    title: 'Expression Scholar',
+    description: 'Scored 6/9 or higher on the Easy & Medium Operators quiz.',
+    xpBonus: 200,
+    unlockedWhen: 'Score 6/9+ in Level 5 · Stage 2',
+    level: 5,
+  },
+  {
+    id: 'l5_calc_smith',
+    title: 'Calculation Builder',
+    description: 'Solved sum/modulus, += and ++, and VIP parentheses coding challenges.',
+    xpBonus: 300,
+    unlockedWhen: 'Solve all 3 coding challenges in Level 5 · Stage 3',
+    level: 5,
+  },
+  {
+    id: 'l5_priority_architect',
+    title: 'Precedence Architect',
+    description: 'Ordered operator priority and assembled the love score program.',
+    xpBonus: 200,
+    unlockedWhen: 'Complete both puzzles in Level 5 · Stage 4',
+    level: 5,
+  },
+  {
+    id: 'l5_operator_champion',
+    title: 'Level 5 Champion',
+    description: 'Defeated The Operator Oracle across all 3 beginner-friendly boss rounds.',
+    xpBonus: 80,
+    unlockedWhen: 'Defeat the Level 5 Boss in Stage 5',
+    level: 5,
+  },
+];
+
 export const ALL_BADGES: AchievementBadge[] = [
   ...LEVEL1_BADGES,
   ...LEVEL2_BADGES,
   ...LEVEL3_BADGES,
   ...LEVEL4_BADGES,
+  ...LEVEL5_BADGES,
 ];

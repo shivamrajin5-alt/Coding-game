@@ -1,6 +1,6 @@
 export type StageId = 1 | 2 | 3 | 4 | 5;
 
-export type LevelId = 1 | 2 | 3 | 4;
+export type LevelId = 1 | 2 | 3 | 4 | 5;
 
 export type QuestionDifficulty = 'Easy' | 'Medium' | 'Hard';
 
@@ -14,7 +14,8 @@ export type AppView =
   | 'level1'
   | 'level2'
   | 'level3'
-  | 'level4';
+  | 'level4'
+  | 'level5';
 
 export interface VideoChapter {
   id: string;
@@ -209,4 +210,5 @@ export interface PlayerProgress {
   level2?: LevelProgressState;
   level3?: LevelProgressState;
   level4?: LevelProgressState;
+  level5?: LevelProgressState;
 }

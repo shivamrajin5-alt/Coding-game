@@ -17,6 +17,7 @@ import {
   getLevel2State,
   getLevel3State,
   getLevel4State,
+  getLevel5State,
   getPlayerCoins,
   getPlayerRank,
   isLevel1Completed,
@@ -26,10 +27,13 @@ import {
   isLevel3Unlocked,
   isLevel4Completed,
   isLevel4Unlocked,
+  isLevel5Completed,
+  isLevel5Unlocked,
   isStageUnlocked,
   markLevel2StageCompleted,
   markLevel3StageCompleted,
   markLevel4StageCompleted,
+  markLevel5StageCompleted,
   markStageCompleted,
   moveArrayItem,
   seededShuffle,
@@ -63,6 +67,13 @@ import {
   LEVEL4_MCQS,
   LEVEL4_SPECIFIER_ORDER_ITEMS,
 } from '../data/level4';
+import {
+  LEVEL5_BOSS_QUESTIONS,
+  LEVEL5_CALC_ASSEMBLY_LINES,
+  LEVEL5_CODING_CHALLENGES,
+  LEVEL5_MCQS,
+  LEVEL5_PRECEDENCE_ITEMS,
+} from '../data/level5';
 
 test('cEvaluator accepts valid Hello C solution', () => {
   const challenge = LEVEL1_CODING_CHALLENGES[0];
@@ -531,6 +542,111 @@ test('Level 4 stays strictly locked until Levels 1, 2, and 3 are completed', () 
     bossDefeated: true,
   });
   assert.equal(isLevel4Completed(l4Done), true);
+});
+
+test('level 5 operators MCQs, coding challenges, puzzles, and boss stay Easy-to-Medium', () => {
+  const l5Diffs = LEVEL5_MCQS.map((q) => q.difficulty);
+  assert.equal(LEVEL5_MCQS.length, 9);
+  assert.ok(l5Diffs.includes('Easy'));
+  assert.ok(l5Diffs.includes('Medium'));
+  assert.ok(!l5Diffs.includes('Hard'));
+
+  for (const ch of LEVEL5_CODING_CHALLENGES) {
+    const pass = evaluateCCode(ch.solutionCode, ch);
+    assert.equal(pass.success, true, `Expected ${ch.id} solution to pass: ${pass.errors.join('; ')}`);
+    const failStarter = evaluateCCode(ch.starterCode, ch);
+    assert.equal(failStarter.success, false, `Expected ${ch.id} starter code to fail before solving`);
+  }
+
+  // Verify operator precedence and relational/logical parsing directly
+  const precedenceCheck = evaluateCCode(
+    `#include <stdio.h>\nint main() { int r = 10 + 5 * 2; printf("%d", r); return 0; }`,
+    {
+      ...LEVEL5_CODING_CHALLENGES[2],
+      expectedOutput: '20',
+      requiredChecks: {},
+    }
+  );
+  assert.equal(precedenceCheck.success, true);
+  assert.equal(precedenceCheck.stdout, '20');
+
+  const logicCheck = evaluateCCode(
+    `#include <stdio.h>\nint main() { int p = 1, t = 0; printf("%d %d %d", p && t, (p || t) && !t, 10 == 10); return 0; }`,
+    {
+      ...LEVEL5_CODING_CHALLENGES[0],
+      expectedOutput: '0 1 1',
+      requiredChecks: {},
+    }
+  );
+  assert.equal(logicCheck.success, true);
+  assert.equal(logicCheck.stdout, '0 1 1');
+
+  assert.equal(
+    checkOrderMatch(
+      LEVEL5_PRECEDENCE_ITEMS.map((i) => i.id),
+      LEVEL5_PRECEDENCE_ITEMS
+    ).allCorrect,
+    true
+  );
+  assert.equal(
+    checkOrderMatch(
+      LEVEL5_CALC_ASSEMBLY_LINES.map((i) => i.id),
+      LEVEL5_CALC_ASSEMBLY_LINES
+    ).allCorrect,
+    true
+  );
+
+  assert.equal(LEVEL5_BOSS_QUESTIONS.length, 3);
+  assert.equal(computeBossRewardXp(LEVEL5_BOSS_QUESTIONS), 80);
+  assert.deepEqual(
+    LEVEL5_BOSS_QUESTIONS.map((q) => ({
+      round: q.roundLabel,
+      xp: q.xp,
+      difficulty: q.difficulty,
+    })),
+    [
+      { round: 'Round 1', xp: 20, difficulty: 'Easy' },
+      { round: 'Round 2', xp: 30, difficulty: 'Easy' },
+      { round: 'Round 3', xp: 30, difficulty: 'Medium' },
+    ]
+  );
+
+  const afterL5S1 = markLevel5StageCompleted(DEFAULT_PROGRESS, 1, 150, 'l5_video_explorer', {
+    videoWatched: true,
+  });
+  assert.equal(afterL5S1.xp, 150);
+  assert.equal(getLevel5State(afterL5S1).completedStages.includes(1), true);
+  assert.ok(afterL5S1.unlockedBadges.includes('l5_video_explorer'));
+  const repeated = markLevel5StageCompleted(afterL5S1, 1, 150, 'l5_video_explorer');
+  assert.equal(repeated.xp, 150);
+});
+
+test('Level 5 stays strictly locked until Levels 1 through 4 are completed', () => {
+  assert.equal(isLevel5Unlocked(DEFAULT_PROGRESS), false);
+  assert.equal(isLevel5Completed(DEFAULT_PROGRESS), false);
+
+  const l1 = {
+    ...DEFAULT_PROGRESS,
+    level1CompletedStages: [1, 2, 3, 4, 5] as (1 | 2 | 3 | 4 | 5)[],
+    bossDefeated: true,
+  };
+  const l2 = markLevel2StageCompleted(l1, 5, 80, 'l2_vault_breaker', { bossDefeated: true });
+  const l3 = markLevel3StageCompleted(l2, 5, 80, 'l3_compiler_victor', { bossDefeated: true });
+  assert.equal(isLevel5Unlocked(l3), false);
+
+  const l4Partial = markLevel4StageCompleted(l3, 4, 100);
+  assert.equal(isLevel5Unlocked(l4Partial), false);
+
+  const l4Done = markLevel4StageCompleted(l4Partial, 5, 150, 'l4_conversation_master', {
+    bossDefeated: true,
+  });
+  assert.equal(isLevel5Unlocked(l4Done), true);
+  assert.equal(isLevel5Completed(l4Done), false);
+
+  const l5Done = markLevel5StageCompleted(l4Done, 5, 80, 'l5_operator_champion', {
+    bossDefeated: true,
+  });
+  assert.equal(isLevel5Completed(l5Done), true);
 });
 
 

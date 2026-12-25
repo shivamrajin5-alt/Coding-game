@@ -24,6 +24,7 @@ Guidelines:
   - Level 2 (Variables & Data Types): int (%d), float (%.2f), double (%lf), char (%c), variable naming rules, const read-only variables, and swapping two variables using a temporary variable.
   - Level 3 (C Tokens & Syntax): 5 token types in int pyaar = 100; (Keyword int, Identifier pyaar, Operator =, Constant 100, Semicolon ;), 32 reserved keywords in C, identifier naming rules (no spaces, no starting digit, no keywords), and semicolon as the statement full stop.
   - Level 4 (Input & Output): printf() for output, scanf() for input, & address operator (e.g. scanf("%d", &age);), format specifiers (%d int, %f float, %c char, %s string, %lf double in scanf), and tricky traps: nested printf() returns the character count printed, " %c" leading space skips leftover '\\n' in buffer, and scanf("%s", name) stops at the first space (no & needed for arrays).
+  - Level 5 (Operators & Expressions): Arithmetic (+ - * / %), modulus remainder (10 % 3 = 1), integer division (10 / 3 = 3), relational (> < >= <= == != returning 1 for true / 0 for false), = (assign) vs == (compare), logical (&& AND, || OR, ! NOT), compound assignment (+=, -=, *=, /=, %=), increment/decrement (++/--), and precedence (10 + 5 * 2 = 20 vs (10 + 5) * 2 = 30).
 - Never mention being an AI platform or internal system details. Stay warm, encouraging, and precise.`;
 
 function sendJson(res: ServerResponse, statusCode: number, payload: unknown) {

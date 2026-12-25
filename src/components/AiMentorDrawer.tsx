@@ -13,17 +13,17 @@ interface AiMentorDrawerProps {
 }
 
 const STARTER_PROMPTS = [
+  'Why does 10 + 5 * 2 equal 20 instead of 30 in C?',
+  'What is the difference between = and == in C?',
   'Why do we need & in scanf("%d", &age);?',
-  'What does printf("%d", printf("Hi")) print?',
   'What are the 5 C tokens in int pyaar = 100;?',
-  'Why do we include stdio.h in every program?',
 ];
 
 export function AiMentorDrawer({ open, stageContext, onClose }: AiMentorDrawerProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'model',
-      text: 'Hello! I am Ritchie AI. Ask me anything about Levels 1–4 — stdio.h, variables, data types, C tokens, printf(), scanf(), &age, format specifiers (%d %f %c %s %lf), or any boss trap!',
+      text: 'Hello! I am Ritchie AI. Ask me anything about Levels 1–5 — stdio.h, variables, C tokens, printf()/scanf(), or operators (+ - * / %, ==, && || !, +=, ++/--, precedence)!',
     },
   ]);
   const [input, setInput] = useState('');

@@ -13,17 +13,21 @@ import { STAGE_META } from '../data/level1';
 import { LEVEL2_STAGE_META } from '../data/level2';
 import { LEVEL3_STAGE_META } from '../data/level3';
 import { LEVEL4_STAGE_META } from '../data/level4';
+import { LEVEL5_STAGE_META } from '../data/level5';
 import { ROADMAP_LEVELS } from '../data/roadmap';
 import {
   getLevel2State,
   getLevel3State,
   getLevel4State,
+  getLevel5State,
   getPlayerCoins,
   getPlayerRank,
   isLevel2Unlocked,
   isLevel3Unlocked,
   isLevel4Completed,
   isLevel4Unlocked,
+  isLevel5Completed,
+  isLevel5Unlocked,
   isStageUnlocked,
 } from '../game/questLogic';
 import type { LevelId, PlayerProgress, StageId } from '../types/quest';
@@ -34,6 +38,7 @@ interface QuestHubProps {
   onEnterLevel2: (stage?: StageId) => void;
   onEnterLevel3: (stage?: StageId) => void;
   onEnterLevel4: (stage?: StageId) => void;
+  onEnterLevel5: (stage?: StageId) => void;
   onOpenMap: () => void;
 }
 
@@ -43,6 +48,7 @@ export function QuestHub({
   onEnterLevel2,
   onEnterLevel3,
   onEnterLevel4,
+  onEnterLevel5,
   onOpenMap,
 }: QuestHubProps) {
   const rank = getPlayerRank(progress.xp);
@@ -51,44 +57,62 @@ export function QuestHub({
   const l2 = getLevel2State(progress);
   const l3 = getLevel3State(progress);
   const l4 = getLevel4State(progress);
+  const l5 = getLevel5State(progress);
   const level2Done = isLevel3Unlocked(progress);
   const level3Done = isLevel4Unlocked(progress);
-  const level4Done = isLevel4Completed(progress);
+  const level4Done = isLevel5Unlocked(progress);
+  const level5Done = isLevel5Completed(progress);
+  const l4SelfDone = isLevel4Completed(progress);
 
-  const defaultFocused: LevelId = level3Done ? 4 : level2Done ? 3 : level1Done ? 2 : 1;
+  const defaultFocused: LevelId = level4Done
+    ? 5
+    : level3Done
+      ? 4
+      : level2Done
+        ? 3
+        : level1Done
+          ? 2
+          : 1;
   const [focusedLevel, setFocusedLevel] = useState<LevelId>(defaultFocused);
   const effectiveFocusedLevel: LevelId =
-    focusedLevel === 4 && level3Done
-      ? 4
-      : focusedLevel === 3 && level2Done
-        ? 3
-        : focusedLevel === 2 && level1Done
-          ? 2
-          : focusedLevel === 1
-            ? 1
-            : defaultFocused;
+    focusedLevel === 5 && level4Done
+      ? 5
+      : focusedLevel === 4 && level3Done
+        ? 4
+        : focusedLevel === 3 && level2Done
+          ? 3
+          : focusedLevel === 2 && level1Done
+            ? 2
+            : focusedLevel === 1
+              ? 1
+              : defaultFocused;
 
   const l1CompletedCount = progress.level1CompletedStages.length;
   const l2CompletedCount = l2.completedStages.length;
   const l3CompletedCount = l3.completedStages.length;
   const l4CompletedCount = l4.completedStages.length;
+  const l5CompletedCount = l5.completedStages.length;
 
   const activeStages =
-    effectiveFocusedLevel === 4
-      ? LEVEL4_STAGE_META
-      : effectiveFocusedLevel === 3
-        ? LEVEL3_STAGE_META
-        : effectiveFocusedLevel === 2
-          ? LEVEL2_STAGE_META
-          : STAGE_META;
+    effectiveFocusedLevel === 5
+      ? LEVEL5_STAGE_META
+      : effectiveFocusedLevel === 4
+        ? LEVEL4_STAGE_META
+        : effectiveFocusedLevel === 3
+          ? LEVEL3_STAGE_META
+          : effectiveFocusedLevel === 2
+            ? LEVEL2_STAGE_META
+            : STAGE_META;
   const activeCompleted =
-    effectiveFocusedLevel === 4
-      ? l4.completedStages
-      : effectiveFocusedLevel === 3
-        ? l3.completedStages
-        : effectiveFocusedLevel === 2
-          ? l2.completedStages
-          : progress.level1CompletedStages;
+    effectiveFocusedLevel === 5
+      ? l5.completedStages
+      : effectiveFocusedLevel === 4
+        ? l4.completedStages
+        : effectiveFocusedLevel === 3
+          ? l3.completedStages
+          : effectiveFocusedLevel === 2
+            ? l2.completedStages
+            : progress.level1CompletedStages;
   const activeCompletedCount = activeCompleted.length;
   const activePct = Math.round((activeCompletedCount / activeStages.length) * 100);
   const nextIncompleteStage: StageId =
@@ -98,42 +122,60 @@ export function QuestHub({
   const currentLevelNumber = level1Done
     ? level2Done
       ? level3Done
-        ? level4Done
-          ? 5
+        ? l4SelfDone
+          ? level5Done
+            ? 6
+            : 5
           : 4
         : 3
       : 2
     : 1;
-  const levelHeroTarget: LevelId = level3Done ? 4 : level2Done ? 3 : level1Done ? 2 : 1;
+  const levelHeroTarget: LevelId = level4Done
+    ? 5
+    : level3Done
+      ? 4
+      : level2Done
+        ? 3
+        : level1Done
+          ? 2
+          : 1;
   const levelHeroCompleted =
-    levelHeroTarget === 4
-      ? level4Done
-      : levelHeroTarget === 3
-        ? level3Done
-        : levelHeroTarget === 2
-          ? level2Done
-          : level1Done;
+    levelHeroTarget === 5
+      ? level5Done
+      : levelHeroTarget === 4
+        ? l4SelfDone
+        : levelHeroTarget === 3
+          ? level3Done
+          : levelHeroTarget === 2
+            ? level2Done
+            : level1Done;
   const heroStages =
-    levelHeroTarget === 4
-      ? LEVEL4_STAGE_META
-      : levelHeroTarget === 3
-        ? LEVEL3_STAGE_META
-        : levelHeroTarget === 2
-          ? LEVEL2_STAGE_META
-          : STAGE_META;
+    levelHeroTarget === 5
+      ? LEVEL5_STAGE_META
+      : levelHeroTarget === 4
+        ? LEVEL4_STAGE_META
+        : levelHeroTarget === 3
+          ? LEVEL3_STAGE_META
+          : levelHeroTarget === 2
+            ? LEVEL2_STAGE_META
+            : STAGE_META;
   const heroCompletedList =
-    levelHeroTarget === 4
-      ? l4.completedStages
-      : levelHeroTarget === 3
-        ? l3.completedStages
-        : levelHeroTarget === 2
-          ? l2.completedStages
-          : progress.level1CompletedStages;
+    levelHeroTarget === 5
+      ? l5.completedStages
+      : levelHeroTarget === 4
+        ? l4.completedStages
+        : levelHeroTarget === 3
+          ? l3.completedStages
+          : levelHeroTarget === 2
+            ? l2.completedStages
+            : progress.level1CompletedStages;
   const nextStageForHero: StageId =
     heroStages.find((s) => !heroCompletedList.includes(s.id))?.id ?? 1;
 
   function launchFocusedLevel(stage?: StageId) {
-    if (effectiveFocusedLevel === 4 && level3Done) {
+    if (effectiveFocusedLevel === 5 && level4Done) {
+      onEnterLevel5(stage);
+    } else if (effectiveFocusedLevel === 4 && level3Done) {
       onEnterLevel4(stage);
     } else if (effectiveFocusedLevel === 3 && level2Done) {
       onEnterLevel3(stage);
@@ -146,7 +188,9 @@ export function QuestHub({
 
   function handleHeroLaunch() {
     const targetStage = levelHeroCompleted ? 1 : nextStageForHero;
-    if (levelHeroTarget === 4) {
+    if (levelHeroTarget === 5) {
+      onEnterLevel5(targetStage);
+    } else if (levelHeroTarget === 4) {
       onEnterLevel4(targetStage);
     } else if (levelHeroTarget === 3) {
       onEnterLevel3(targetStage);
@@ -185,23 +229,28 @@ export function QuestHub({
                 {l1CompletedCount === 0 &&
                 l2CompletedCount === 0 &&
                 l3CompletedCount === 0 &&
-                l4CompletedCount === 0
+                l4CompletedCount === 0 &&
+                l5CompletedCount === 0
                   ? 'Start Learning'
-                  : level4Done
-                    ? 'Replay Level 4'
-                    : level3Done
-                      ? l4CompletedCount > 0
-                        ? 'Continue Level 4'
-                        : 'Start Level 4'
-                      : level2Done
-                        ? l3CompletedCount > 0
-                          ? 'Continue Level 3'
-                          : 'Start Level 3'
-                        : level1Done
-                          ? l2CompletedCount > 0
-                            ? 'Continue Level 2'
-                            : 'Start Level 2'
-                          : 'Continue Learning'}
+                  : level5Done
+                    ? 'Replay Level 5'
+                    : level4Done
+                      ? l5CompletedCount > 0
+                        ? 'Continue Level 5'
+                        : 'Start Level 5'
+                      : level3Done
+                        ? l4CompletedCount > 0
+                          ? 'Continue Level 4'
+                          : 'Start Level 4'
+                        : level2Done
+                          ? l3CompletedCount > 0
+                            ? 'Continue Level 3'
+                            : 'Start Level 3'
+                          : level1Done
+                            ? l2CompletedCount > 0
+                              ? 'Continue Level 2'
+                              : 'Start Level 2'
+                            : 'Continue Learning'}
               </span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -303,22 +352,26 @@ export function QuestHub({
               {effectiveFocusedLevel > 1 ? 'Unlocked · Playable Level' : 'Active Level'}
             </p>
             <h2 className="font-display text-lg font-bold text-white sm:text-xl">
-              {effectiveFocusedLevel === 4
-                ? `Level 4: ${ROADMAP_LEVELS[3].title}`
-                : effectiveFocusedLevel === 3
-                  ? `Level 3: ${ROADMAP_LEVELS[2].title}`
-                  : effectiveFocusedLevel === 2
-                    ? `Level 2: ${ROADMAP_LEVELS[1].title}`
-                    : `Level 1: ${ROADMAP_LEVELS[0].title}`}
+              {effectiveFocusedLevel === 5
+                ? `Level 5: ${ROADMAP_LEVELS[4].title}`
+                : effectiveFocusedLevel === 4
+                  ? `Level 4: ${ROADMAP_LEVELS[3].title}`
+                  : effectiveFocusedLevel === 3
+                    ? `Level 3: ${ROADMAP_LEVELS[2].title}`
+                    : effectiveFocusedLevel === 2
+                      ? `Level 2: ${ROADMAP_LEVELS[1].title}`
+                      : `Level 1: ${ROADMAP_LEVELS[0].title}`}
             </h2>
             <p className="text-sm text-slate-400">
-              {effectiveFocusedLevel === 4
-                ? 'Master printf(), scanf(), &age, format specifiers (%d %f %c %s %lf), and a 4-round tricky boss.'
-                : effectiveFocusedLevel === 3
-                  ? 'Master the 5 C tokens: keywords, identifier rules, assignment =, constants, and semicolons.'
-                  : effectiveFocusedLevel === 2
-                    ? 'Master int, float, char, double, constants, and a 3-round boss battle.'
-                    : 'Learn how C began at Bell Labs and write your very first C program.'}
+              {effectiveFocusedLevel === 5
+                ? 'Master + - * / %, relational, logical (&& || !), +=, ++/--, and operator precedence with Easy & Medium drills.'
+                : effectiveFocusedLevel === 4
+                  ? 'Master printf(), scanf(), &age, format specifiers (%d %f %c %s %lf), and a 4-round tricky boss.'
+                  : effectiveFocusedLevel === 3
+                    ? 'Master the 5 C tokens: keywords, identifier rules, assignment =, constants, and semicolons.'
+                    : effectiveFocusedLevel === 2
+                      ? 'Master int, float, char, double, constants, and a 3-round boss battle.'
+                      : 'Learn how C began at Bell Labs and write your very first C program.'}
             </p>
           </div>
         </div>
@@ -329,27 +382,31 @@ export function QuestHub({
           className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-lime-300/60 bg-gradient-to-b from-lime-400 to-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-[0_8px_22px_-6px_rgba(34,197,94,0.65)] transition-all hover:-translate-y-0.5 hover:from-lime-300 hover:to-emerald-400"
         >
           <span>
-            {effectiveFocusedLevel === 4
-              ? level4Done
-                ? 'Replay Level 4'
-                : 'Go to Level 4'
-              : effectiveFocusedLevel === 3
-                ? level3Done
-                  ? 'Replay Level 3'
-                  : 'Go to Level 3'
-                : effectiveFocusedLevel === 2
-                  ? level2Done
-                    ? 'Replay Level 2'
-                    : 'Go to Level 2'
-                  : level1Done
-                    ? 'Replay Level 1'
-                    : 'Go to Level 1'}
+            {effectiveFocusedLevel === 5
+              ? level5Done
+                ? 'Replay Level 5'
+                : 'Go to Level 5'
+              : effectiveFocusedLevel === 4
+                ? l4SelfDone
+                  ? 'Replay Level 4'
+                  : 'Go to Level 4'
+                : effectiveFocusedLevel === 3
+                  ? level3Done
+                    ? 'Replay Level 3'
+                    : 'Go to Level 3'
+                  : effectiveFocusedLevel === 2
+                    ? level2Done
+                      ? 'Replay Level 2'
+                      : 'Go to Level 2'
+                    : level1Done
+                      ? 'Replay Level 1'
+                      : 'Go to Level 1'}
           </span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </section>
 
-      {/* Level 1 - Level 4 Stage Strip with Switcher */}
+      {/* Level 1 - Level 5 Stage Strip with Switcher */}
       <section aria-label={`Level ${effectiveFocusedLevel} stages`} className="pt-1">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
           <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-400/15 bg-[#0D1732] p-1">
@@ -411,6 +468,22 @@ export function QuestHub({
             >
               {!level3Done && <Lock className="h-3 w-3" aria-hidden="true" />}
               <span>Level 4 ({l4CompletedCount}/5)</span>
+            </button>
+            <button
+              type="button"
+              disabled={!level4Done}
+              title={level4Done ? 'View Level 5 stages' : 'Complete Level 4 to unlock Level 5'}
+              onClick={() => level4Done && setFocusedLevel(5)}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                !level4Done
+                  ? 'cursor-not-allowed text-slate-500 opacity-75'
+                  : effectiveFocusedLevel === 5
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              {!level4Done && <Lock className="h-3 w-3" aria-hidden="true" />}
+              <span>Level 5 ({l5CompletedCount}/5)</span>
             </button>
           </div>
           <span className="font-mono tabular-nums text-slate-200">

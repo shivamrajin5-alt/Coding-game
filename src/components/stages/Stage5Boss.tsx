@@ -165,11 +165,29 @@ export function Stage5Boss({
   }
 
   const accentHex =
-    levelNumber === 4 ? '#22D3EE' : levelNumber === 2 ? '#A78BFA' : '#F59E0B';
+    levelNumber === 5
+      ? '#10B981'
+      : levelNumber === 4
+        ? '#22D3EE'
+        : levelNumber === 2
+          ? '#A78BFA'
+          : '#F59E0B';
   const accentTextHex =
-    levelNumber === 4 ? '#67E8F9' : levelNumber === 2 ? '#C4B5FD' : '#38BDF8';
+    levelNumber === 5
+      ? '#6EE7B7'
+      : levelNumber === 4
+        ? '#67E8F9'
+        : levelNumber === 2
+          ? '#C4B5FD'
+          : '#38BDF8';
   const accentHpClass =
-    levelNumber === 4 ? 'bg-cyan-400' : levelNumber === 2 ? 'bg-violet-400' : 'bg-amber-400';
+    levelNumber === 5
+      ? 'bg-emerald-400'
+      : levelNumber === 4
+        ? 'bg-cyan-400'
+        : levelNumber === 2
+          ? 'bg-violet-400'
+          : 'bg-amber-400';
 
   if (outcome === 'victory') {
     return (

@@ -37,87 +37,248 @@ function countBalanced(str: string, open: string, close: string): number {
   return depth;
 }
 
-function evalSimpleExpr(
-  rawExpr: string,
-  vars: Record<string, VarEntry>
-): { value: number; isFloat: boolean } | null {
+interface ExprVal {
+  value: number;
+  isFloat: boolean;
+}
+
+type OpToken =
+  | { kind: 'num'; value: number; isFloat: boolean }
+  | { kind: 'ident'; name: string }
+  | { kind: 'op'; op: string }
+  | { kind: 'paren'; ch: '(' | ')' };
+
+function tokenizeExpr(raw: string): OpToken[] | null {
+  const tokens: OpToken[] = [];
+  let i = 0;
+  while (i < raw.length) {
+    const ch = raw[i];
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+    if (ch === "'" && i + 2 < raw.length && raw[i + 2] === "'") {
+      tokens.push({ kind: 'num', value: raw[i + 1].charCodeAt(0), isFloat: false });
+      i += 3;
+      continue;
+    }
+    const two = raw.slice(i, i + 2);
+    if (['&&', '||', '==', '!=', '>=', '<='].includes(two)) {
+      tokens.push({ kind: 'op', op: two });
+      i += 2;
+      continue;
+    }
+    if (ch === '(' || ch === ')') {
+      tokens.push({ kind: 'paren', ch });
+      i += 1;
+      continue;
+    }
+    if ('+-*/%><!'.includes(ch)) {
+      tokens.push({ kind: 'op', op: ch });
+      i += 1;
+      continue;
+    }
+    const numMatch = /^\d+(?:\.\d+)?/.exec(raw.slice(i));
+    if (numMatch) {
+      const lit = numMatch[0];
+      tokens.push({ kind: 'num', value: Number.parseFloat(lit), isFloat: lit.includes('.') });
+      i += lit.length;
+      continue;
+    }
+    const idMatch = /^[a-zA-Z_]\w*/.exec(raw.slice(i));
+    if (idMatch) {
+      tokens.push({ kind: 'ident', name: idMatch[0] });
+      i += idMatch[0].length;
+      continue;
+    }
+    return null;
+  }
+  return tokens;
+}
+
+function evalSimpleExpr(rawExpr: string, vars: Record<string, VarEntry>): ExprVal | null {
   const expr = rawExpr.trim();
   if (!expr) return null;
 
-  // Character literal like 'A'
-  const charLit = /^'(.)'$/.exec(expr);
-  if (charLit) {
-    return { value: charLit[1].charCodeAt(0), isFloat: false };
-  }
+  const tokens = tokenizeExpr(expr);
+  if (!tokens || tokens.length === 0) return null;
+  const tokenList = tokens;
 
-  // Plain numeric literal
-  if (/^-?\d+(\.\d+)?$/.test(expr)) {
-    const isFloat = expr.includes('.');
-    return { value: Number.parseFloat(expr), isFloat };
-  }
+  let pos = 0;
+  const peek = () => tokenList[pos];
+  const consume = () => tokenList[pos++];
 
-  // Explicit cast with division: (float)a / b  or  (double)7 / 2
-  const castDiv = /^\(\s*(float|double)\s*\)\s*([a-zA-Z_]\w*|\d+(?:\.\d+)?)\s*\/\s*([a-zA-Z_]\w*|\d+(?:\.\d+)?)$/.exec(
-    expr
-  );
-  if (castDiv) {
-    const left = evalSimpleExpr(castDiv[2], vars);
-    const right = evalSimpleExpr(castDiv[3], vars);
-    if (!left || !right || right.value === 0) return null;
-    return { value: left.value / right.value, isFloat: true };
-  }
-
-  // Cast of a single value/variable: (int)3.9 or (float)x
-  const castSingle = /^\(\s*(int|float|double)\s*\)\s*(.+)$/.exec(expr);
-  if (castSingle) {
-    const inner = evalSimpleExpr(castSingle[2], vars);
-    if (!inner) return null;
-    if (castSingle[1] === 'int') {
-      return { value: Math.trunc(inner.value), isFloat: false };
+  function parseLogicalOr(): ExprVal | null {
+    let left = parseLogicalAnd();
+    if (!left) return null;
+    while (peek()?.kind === 'op' && (peek() as { op: string }).op === '||') {
+      consume();
+      const right = parseLogicalAnd();
+      if (!right) return null;
+      left = { value: left.value !== 0 || right.value !== 0 ? 1 : 0, isFloat: false };
     }
-    return { value: inner.value, isFloat: true };
+    return left;
   }
 
-  // Binary arithmetic: a + b, a - b, a * b, a / b, a % b
-  const binMatch = /^([a-zA-Z_]\w*|-?\d+(?:\.\d+)?)\s*([+\-*/%])\s*([a-zA-Z_]\w*|-?\d+(?:\.\d+)?)$/.exec(
-    expr
-  );
-  if (binMatch) {
-    const left = evalSimpleExpr(binMatch[1], vars);
-    const right = evalSimpleExpr(binMatch[3], vars);
-    if (!left || !right) return null;
-    const isFloat = left.isFloat || right.isFloat;
-    switch (binMatch[2]) {
-      case '+':
-        return { value: left.value + right.value, isFloat };
-      case '-':
-        return { value: left.value - right.value, isFloat };
-      case '*':
-        return { value: left.value * right.value, isFloat };
-      case '/':
+  function parseLogicalAnd(): ExprVal | null {
+    let left = parseEquality();
+    if (!left) return null;
+    while (peek()?.kind === 'op' && (peek() as { op: string }).op === '&&') {
+      consume();
+      const right = parseEquality();
+      if (!right) return null;
+      left = { value: left.value !== 0 && right.value !== 0 ? 1 : 0, isFloat: false };
+    }
+    return left;
+  }
+
+  function parseEquality(): ExprVal | null {
+    let left = parseRelational();
+    if (!left) return null;
+    while (
+      peek()?.kind === 'op' &&
+      ['==', '!='].includes((peek() as { op: string }).op)
+    ) {
+      const op = (consume() as { op: string }).op;
+      const right = parseRelational();
+      if (!right) return null;
+      left = {
+        value: op === '==' ? (left.value === right.value ? 1 : 0) : left.value !== right.value ? 1 : 0,
+        isFloat: false,
+      };
+    }
+    return left;
+  }
+
+  function parseRelational(): ExprVal | null {
+    let left = parseAdditive();
+    if (!left) return null;
+    while (
+      peek()?.kind === 'op' &&
+      ['>', '<', '>=', '<='].includes((peek() as { op: string }).op)
+    ) {
+      const op = (consume() as { op: string }).op;
+      const right = parseAdditive();
+      if (!right) return null;
+      let ok = false;
+      if (op === '>') ok = left.value > right.value;
+      if (op === '<') ok = left.value < right.value;
+      if (op === '>=') ok = left.value >= right.value;
+      if (op === '<=') ok = left.value <= right.value;
+      left = { value: ok ? 1 : 0, isFloat: false };
+    }
+    return left;
+  }
+
+  function parseAdditive(): ExprVal | null {
+    let left = parseMultiplicative();
+    if (!left) return null;
+    while (peek()?.kind === 'op' && ['+', '-'].includes((peek() as { op: string }).op)) {
+      const op = (consume() as { op: string }).op;
+      const right: ExprVal | null = parseMultiplicative();
+      if (!right) return null;
+      const isFloat: boolean = left.isFloat || right.isFloat;
+      left = {
+        value: op === '+' ? left.value + right.value : left.value - right.value,
+        isFloat,
+      };
+    }
+    return left;
+  }
+
+  function parseMultiplicative(): ExprVal | null {
+    let left = parseUnary();
+    if (!left) return null;
+    while (peek()?.kind === 'op' && ['*', '/', '%'].includes((peek() as { op: string }).op)) {
+      const op = (consume() as { op: string }).op;
+      const right: ExprVal | null = parseUnary();
+      if (!right) return null;
+      const isFloat: boolean = left.isFloat || right.isFloat;
+      if (op === '*') {
+        left = { value: left.value * right.value, isFloat };
+      } else if (op === '/') {
         if (right.value === 0) return null;
-        return {
+        left = {
           value: isFloat ? left.value / right.value : Math.trunc(left.value / right.value),
           isFloat,
         };
-      case '%':
+      } else {
         if (right.value === 0) return null;
-        return { value: Math.trunc(left.value) % Math.trunc(right.value), isFloat: false };
-      default:
-        return null;
+        left = { value: Math.trunc(left.value) % Math.trunc(right.value), isFloat: false };
+      }
     }
+    return left;
   }
 
-  // Single variable reference
-  if (/^[a-zA-Z_]\w*$/.test(expr) && Object.prototype.hasOwnProperty.call(vars, expr)) {
-    const entry = vars[expr];
-    return {
-      value: entry.value,
-      isFloat: entry.type === 'float' || entry.type === 'double',
-    };
+  function parseUnary(): ExprVal | null {
+    const t = peek();
+    if (t?.kind === 'op' && t.op === '!') {
+      consume();
+      const inner = parseUnary();
+      if (!inner) return null;
+      return { value: inner.value === 0 ? 1 : 0, isFloat: false };
+    }
+    if (t?.kind === 'op' && t.op === '-') {
+      consume();
+      const inner = parseUnary();
+      if (!inner) return null;
+      return { value: -inner.value, isFloat: inner.isFloat };
+    }
+    if (t?.kind === 'op' && t.op === '+') {
+      consume();
+      return parseUnary();
+    }
+    // Cast expression: (float)x, (double)x, (int)x
+    if (
+      t?.kind === 'paren' &&
+      t.ch === '(' &&
+      tokenList[pos + 1]?.kind === 'ident' &&
+      ['int', 'float', 'double'].includes((tokenList[pos + 1] as { name: string }).name) &&
+      tokenList[pos + 2]?.kind === 'paren' &&
+      (tokenList[pos + 2] as { ch: string }).ch === ')'
+    ) {
+      consume();
+      const castType = (consume() as { name: string }).name;
+      consume();
+      const inner = parseUnary();
+      if (!inner) return null;
+      if (castType === 'int') return { value: Math.trunc(inner.value), isFloat: false };
+      return { value: inner.value, isFloat: true };
+    }
+    return parsePrimary();
   }
 
-  return null;
+  function parsePrimary(): ExprVal | null {
+    const t = peek();
+    if (!t) return null;
+    if (t.kind === 'num') {
+      consume();
+      return { value: t.value, isFloat: t.isFloat };
+    }
+    if (t.kind === 'ident') {
+      consume();
+      if (!Object.prototype.hasOwnProperty.call(vars, t.name)) return null;
+      const entry = vars[t.name];
+      return {
+        value: entry.value,
+        isFloat: entry.type === 'float' || entry.type === 'double',
+      };
+    }
+    if (t.kind === 'paren' && t.ch === '(') {
+      consume();
+      const inner = parseLogicalOr();
+      if (!inner) return null;
+      const close = peek();
+      if (!close || close.kind !== 'paren' || close.ch !== ')') return null;
+      consume();
+      return inner;
+    }
+    return null;
+  }
+
+  const result = parseLogicalOr();
+  if (!result || pos !== tokens.length) return null;
+  return result;
 }
 
 function splitPrintfArgs(argsRaw: string): string[] {
@@ -323,6 +484,54 @@ function executeMainStatements(
         } else {
           vars[name] = { type: vType, value: 0 };
         }
+      }
+      continue;
+    }
+
+    // Increment / decrement statement: love++; love--; ++love; --love;
+    const incDecMatch = /^(?:(\+\+|--)([a-zA-Z_]\w*)|([a-zA-Z_]\w*)(\+\+|--))$/.exec(stmt);
+    if (incDecMatch) {
+      const op = incDecMatch[1] || incDecMatch[4];
+      const name = incDecMatch[2] || incDecMatch[3];
+      if (Object.prototype.hasOwnProperty.call(vars, name)) {
+        const existing = vars[name];
+        const delta = op === '++' ? 1 : -1;
+        vars[name] = { type: existing.type, value: existing.value + delta };
+      } else {
+        errors.push(`Variable "${name}" is not declared yet before using ${op}.`);
+      }
+      continue;
+    }
+
+    // Compound assignment: x += expr, x -= expr, x *= expr, x /= expr, x %= expr
+    const compoundMatch = /^([a-zA-Z_]\w*)\s*(\+=|-=|\*=|\/=|%=)\s*([\s\S]+)$/.exec(stmt);
+    if (compoundMatch) {
+      const name = compoundMatch[1];
+      const op = compoundMatch[2];
+      const rhs = compoundMatch[3].trim();
+      const evaluated = evalSimpleExpr(rhs, vars);
+      if (evaluated && Object.prototype.hasOwnProperty.call(vars, name)) {
+        const existing = vars[name];
+        let nextVal = existing.value;
+        const isFloat = existing.type === 'float' || existing.type === 'double' || evaluated.isFloat;
+        if (op === '+=') nextVal = existing.value + evaluated.value;
+        else if (op === '-=') nextVal = existing.value - evaluated.value;
+        else if (op === '*=') nextVal = existing.value * evaluated.value;
+        else if (op === '/=') {
+          if (evaluated.value !== 0) {
+            nextVal = isFloat
+              ? existing.value / evaluated.value
+              : Math.trunc(existing.value / evaluated.value);
+          }
+        } else if (op === '%=') {
+          if (evaluated.value !== 0) {
+            nextVal = Math.trunc(existing.value) % Math.trunc(evaluated.value);
+          }
+        }
+        vars[name] = {
+          type: existing.type,
+          value: existing.type === 'int' || existing.type === 'char' ? Math.trunc(nextVal) : nextVal,
+        };
       }
       continue;
     }
