@@ -31,6 +31,7 @@ interface AtmMissionViewProps {
     missionJustCompleted: boolean;
   };
   onUnlockHint: (challengeId: string, challengeTitle: string) => boolean;
+  onSaveDraft: (code: string) => void;
   onBackToMap: () => void;
   onViewAchievements: () => void;
   onSound: (kind: 'click' | 'correct' | 'wrong' | 'victory') => void;
@@ -44,6 +45,7 @@ export function AtmMissionView({
   missionState,
   onSolveChallenge,
   onUnlockHint,
+  onSaveDraft,
   onBackToMap,
   onViewAchievements,
   onSound,
@@ -55,9 +57,7 @@ export function AtmMissionView({
     );
     return firstUnsolved === -1 ? 0 : firstUnsolved;
   });
-  const [drafts, setDrafts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(ATM_CHALLENGES.map((c) => [c.id, '']))
-  );
+  const [code, setCode] = useState<string>(() => missionState.draftCode ?? '');
   const [results, setResults] = useState<Record<string, AtmEvalResult>>({});
   const [selectedTestIds, setSelectedTestIds] = useState<Record<string, string>>({});
   const [showHint, setShowHint] = useState(false);
@@ -70,7 +70,6 @@ export function AtmMissionView({
   } | null>(null);
 
   const challenge = ATM_CHALLENGES[activeIndex];
-  const code = drafts[challenge.id] ?? '';
   const result = results[challenge.id];
   const completedIds = missionState.completedChallenges;
   const completedCount = ATM_CHALLENGES.filter((c) => completedIds.includes(c.id)).length;
@@ -135,14 +134,14 @@ export function AtmMissionView({
         onSound('correct');
         setRewardBanner({
           title: `${challenge.shortTitle} Complete!`,
-          subtitle: `All ${evalRes.totalCount} ATM test cases passed on your code.`,
+          subtitle: `Step ${challenge.number} passed! Keep building on your same atm_simulator.c code in the next step.`,
           xp: outcome.newlyEarnedXp,
         });
       } else {
         onSound('correct');
         setRewardBanner({
           title: 'All Test Cases Passed (Replay)',
-          subtitle: 'Great practice! Reward was already claimed for this challenge.',
+          subtitle: 'Great practice! Reward was already claimed for this step.',
           isReplay: true,
         });
       }
@@ -152,14 +151,16 @@ export function AtmMissionView({
     }
   }
 
+  function handleCodeChange(nextCode: string) {
+    setCode(nextCode);
+    onSaveDraft(nextCode);
+  }
+
   function handleReset() {
     onSound('click');
-    setDrafts((prev) => ({ ...prev, [challenge.id]: '' }));
-    setResults((prev) => {
-      const next = { ...prev };
-      delete next[challenge.id];
-      return next;
-    });
+    setCode('');
+    onSaveDraft('');
+    setResults({});
     setRewardBanner(null);
   }
 
@@ -377,7 +378,7 @@ export function AtmMissionView({
             <section className="rounded-2xl border border-indigo-300/20 bg-[#111C38] p-5 lg:col-span-7">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-base font-bold text-white">
-                  3 Progressive Challenges
+                  1 Complete Program · 3 Steps
                 </h2>
                 <span className="font-mono text-xs tabular-nums text-emerald-300">
                   {progressPct}% Complete
@@ -564,7 +565,7 @@ export function AtmMissionView({
                     onClick={() => handleSwitchChallenge(activeIndex + 1)}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition-colors hover:bg-emerald-300"
                   >
-                    <span>Next Challenge</span>
+                    <span>Continue to Step {activeIndex + 2}</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 ) : null}
@@ -658,7 +659,12 @@ export function AtmMissionView({
             {/* Code Editor */}
             <div className="flex flex-col overflow-hidden rounded-2xl border border-sky-400/25 bg-[#080D1A] lg:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-400/15 bg-[#121C36] px-4 py-2.5">
-                <span className="font-mono text-xs text-sky-200">atm_simulator.c</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-xs text-sky-200">atm_simulator.c</span>
+                  <span className="rounded border border-sky-400/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-300">
+                    1 file · Step {challenge.number}/3
+                  </span>
+                </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -675,7 +681,7 @@ export function AtmMissionView({
                     className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition-colors hover:bg-emerald-400"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                    <span>Run Code</span>
+                    <span>Check Step {challenge.number}</span>
                   </button>
                 </div>
               </div>
@@ -695,12 +701,10 @@ export function AtmMissionView({
                 <textarea
                   id="atm-c-editor"
                   value={code}
-                  placeholder={`Write your complete C program from scratch...\n\nStuck? Click "Unlock Hint" above for guidance.`}
-                  onChange={(e) =>
-                    setDrafts((prev) => ({ ...prev, [challenge.id]: e.target.value }))
-                  }
+                  placeholder={`Write your complete atm_simulator.c program here, step by step...\n\nYour code stays in this one editor as you move from Step 1 → Step 2 → Step 3.\nStuck? Click "Unlock Hint" above for guidance.`}
+                  onChange={(e) => handleCodeChange(e.target.value)}
                   spellCheck={false}
-                  className="min-h-[320px] w-full flex-1 resize-y bg-transparent p-4 font-mono text-sm leading-6 text-sky-200 placeholder:text-slate-500 focus:outline-none"
+                  className="min-h-[340px] w-full flex-1 resize-y bg-transparent p-4 font-mono text-sm leading-6 text-sky-200 placeholder:text-slate-500 focus:outline-none"
                 />
               </div>
 
@@ -750,7 +754,7 @@ export function AtmMissionView({
                   <div className="mt-2 min-h-[68px] whitespace-pre-wrap text-sm leading-relaxed text-emerald-300">
                     {activeTestResult
                       ? activeTestResult.stdout || '(no output produced)'
-                      : 'Ready for your C program...\nClick "Run Code" to test Ashish’s ATM!'}
+                      : `Ready for your C program...\nClick "Check Step ${challenge.number}" to test Ashish’s ATM!`}
                   </div>
                 </div>
 

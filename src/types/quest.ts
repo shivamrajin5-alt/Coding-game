@@ -222,6 +222,7 @@ export interface SpecialMissionProgress {
   missionCompleted: boolean;
   unlockedHints: string[];
   completedAt?: string;
+  draftCode?: string;
 }
 
 export interface AtmTestCase {

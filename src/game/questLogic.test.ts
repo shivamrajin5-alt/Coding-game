@@ -790,6 +790,7 @@ test('ATM Simulator Special Mission evaluates all 3 challenges and rejects start
   );
 
   for (const ch of ATM_CHALLENGES) {
+    assert.equal(ch.starterCode, '', `Expected ${ch.id} starterCode to be empty`);
     const pass = evaluateAtmChallenge(ch.solutionCode, ch);
     assert.equal(
       pass.success,
@@ -802,7 +803,21 @@ test('ATM Simulator Special Mission evaluates all 3 challenges and rejects start
     assert.equal(pass.passedCount, pass.totalCount);
 
     const starterFail = evaluateAtmChallenge(ch.starterCode, ch);
-    assert.equal(starterFail.success, false, `Expected ${ch.id} starter to fail`);
+    assert.equal(starterFail.success, false, `Expected ${ch.id} empty starter to fail`);
+  }
+
+  // Single unified ATM program (Step 3 solution) must satisfy Step 1, Step 2, AND Step 3
+  const fullProgram = ATM_CHALLENGES[2].solutionCode;
+  for (const ch of ATM_CHALLENGES) {
+    const unified = evaluateAtmChallenge(fullProgram, ch);
+    assert.equal(
+      unified.success,
+      true,
+      `Expected unified ATM program to pass ${ch.id}: ${unified.feedback} | ${unified.testResults
+        .filter((r) => !r.passed)
+        .map((r) => `${r.label}: ${r.reason} (stdout="${r.stdout}")`)
+        .join('; ')}`
+    );
   }
 
   // Reject hardcoded Access Granted on Challenge 1

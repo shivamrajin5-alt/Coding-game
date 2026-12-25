@@ -30,21 +30,21 @@ export const ATM_CHALLENGES: AtmChallenge[] = [
     id: 'atm-c1-pin',
     number: 1,
     difficulty: 'Easy',
-    title: 'Challenge 1: PIN Verification',
+    title: 'Step 1: PIN Verification',
     shortTitle: 'PIN Check',
     xp: 30,
-    summary: 'Guard Ashish’s bank account with a secret 4-digit PIN using if-else.',
+    summary: 'Start your atm_simulator.c file by protecting Ashish’s account with a 4-digit PIN.',
     prompt:
-      'Ask the user to enter a 4-digit PIN using scanf(). Compare it against the correct PIN (1234). Print "Access Granted" if it matches, or "Invalid PIN" if it does not.',
+      'Start writing your complete atm_simulator.c program from scratch. Ask for a 4-digit PIN using scanf() and verify it against correctPin (1234). Print "Access Granted" if valid, or "Invalid PIN" and stop if wrong — you will keep expanding this exact same code in Steps 2 and 3!',
     requirements: [
+      'Write #include <stdio.h>, int main(), and return 0;',
       'Declare int correctPin = 1234; and int pin;',
       'Read the user input with scanf("%d", &pin);',
-      'Use if (pin == correctPin) to print "Access Granted"',
-      'Use else to print "Invalid PIN"',
+      'Valid PIN (1234) → print "Access Granted"; Wrong PIN → print "Invalid PIN" and stop',
     ],
     concepts: ['Variables', 'scanf()', 'printf()', 'if-else'],
-    starterTip: 'Use == (double equals) to compare numbers inside an if condition — never single =!',
-    hint: 'Start with #include <stdio.h> and int main(). Declare int correctPin = 1234; and int pin;, read pin using scanf("%d", &pin);, then use if (pin == correctPin) for "Access Granted" and else for "Invalid PIN".',
+    starterTip: 'Use == (or != with an early return 0;) so you can easily add the ATM menu right below it in Step 2!',
+    hint: 'Start with #include <stdio.h> and int main(). Declare int correctPin = 1234; and int pin;, read pin with scanf("%d", &pin);. If pin != correctPin, print "Invalid PIN" and return 0; otherwise print "Access Granted".',
     starterCode: '',
     solutionCode: `#include <stdio.h>
 
@@ -98,28 +98,37 @@ int main() {
     id: 'atm-c2-ops',
     number: 2,
     difficulty: 'Medium',
-    title: 'Challenge 2: ATM Operations',
-    shortTitle: 'ATM Menu',
+    title: 'Step 2: Add ATM Menu Operations',
+    shortTitle: 'Add Menu',
     xp: 50,
-    summary: 'Add Check Balance, Deposit, and Withdraw menu actions with one run per execution.',
+    summary: 'Keep your Step 1 PIN check and add Check Balance, Deposit, and Withdraw below it.',
     prompt:
-      'Start with int balance = 5000;. Read a menu choice (1 = Check Balance, 2 = Deposit Money, 3 = Withdraw Money). For Deposit or Withdraw, read amount with scanf(), update balance with arithmetic operators, and print the updated balance.',
+      'Keep your PIN check from Step 1 right in the same atm_simulator.c! Now add int balance = 5000;, choice, and amount. Only after a valid PIN, read choice (1 = Check Balance, 2 = Deposit, 3 = Withdraw), update balance with arithmetic operators, and print the result.',
     requirements: [
-      'Keep int balance = 5000; as Ashish’s starting balance',
-      'Read choice (1, 2, or 3) using scanf("%d", &choice);',
+      'Keep your Step 1 PIN check (wrong PIN still prints "Invalid PIN" and stops)',
+      'Declare int balance = 5000;, choice, and amount;',
+      'Read choice (1, 2, or 3) using scanf("%d", &choice); after valid PIN',
       'Option 1: Print current balance (5000)',
       'Option 2: Read amount, add to balance (balance += amount), and print new balance',
       'Option 3: Read amount, subtract from balance (balance -= amount), and print new balance',
     ],
-    concepts: ['Arithmetic (+, -, +=, -=)', 'switch-case / else-if', 'scanf()'],
-    starterTip: 'This menu runs once per execution — no loops needed yet! Use switch or if / else if to handle choices 1, 2, and 3.',
-    hint: 'Initialize int balance = 5000;, choice, and amount. Read choice with scanf("%d", &choice);. Use switch (choice) with case 1 (print balance), case 2 (read amount, add to balance, print), and case 3 (read amount, subtract from balance, print). Remember break; and return 0;.',
+    concepts: ['Arithmetic (+, -, +=, -=)', 'switch-case / else-if', 'Single-Run Menu'],
+    starterTip: 'Do NOT delete your Step 1 code — just keep building right after the PIN check! No loops needed yet.',
+    hint: 'Add int balance = 5000;, choice, and amount. After checking pin != correctPin (and returning 0 if wrong), read choice with scanf("%d", &choice);. Use switch (choice) with case 1 (print balance), case 2 (read amount, add, print), and case 3 (read amount, subtract, print).',
     starterCode: '',
     solutionCode: `#include <stdio.h>
 
 int main() {
     int balance = 5000;
-    int choice, amount;
+    int correctPin = 1234;
+    int pin, choice, amount;
+
+    scanf("%d", &pin);
+    if (pin != correctPin) {
+        printf("Invalid PIN");
+        return 0;
+    }
+    printf("Access Granted\\n");
 
     printf("1. Check Balance\\n2. Deposit\\n3. Withdraw\\n");
     scanf("%d", &choice);
@@ -152,23 +161,31 @@ int main() {
     },
     testCases: [
       {
+        id: 'atm-c2-bad-pin',
+        label: 'Wrong PIN (9999)',
+        inputs: [9999],
+        expectedDescription: 'Still rejects wrong PIN and stops',
+        expectedAnyGroups: [['invalid pin', 'wrong pin', 'incorrect pin']],
+        forbiddenSubstrings: ['5000'],
+      },
+      {
         id: 'atm-c2-check',
-        label: 'Option 1: Check Balance',
-        inputs: [1],
+        label: 'PIN 1234 → Option 1: Check Balance',
+        inputs: [1234, 1],
         expectedDescription: 'Displays 5000',
         expectedAnyGroups: [['5000']],
       },
       {
         id: 'atm-c2-deposit',
-        label: 'Option 2: Deposit 1500',
-        inputs: [2, 1500],
+        label: 'PIN 1234 → Option 2: Deposit 1500',
+        inputs: [1234, 2, 1500],
         expectedDescription: 'Updates balance to 6500',
         expectedAnyGroups: [['6500']],
       },
       {
         id: 'atm-c2-withdraw',
-        label: 'Option 3: Withdraw 2000',
-        inputs: [3, 2000],
+        label: 'PIN 1234 → Option 3: Withdraw 2000',
+        inputs: [1234, 3, 2000],
         expectedDescription: 'Updates balance to 3000',
         expectedAnyGroups: [['3000']],
       },
@@ -178,23 +195,21 @@ int main() {
     id: 'atm-c3-smart',
     number: 3,
     difficulty: 'Hard',
-    title: 'Challenge 3: Smart ATM',
-    shortTitle: 'Smart ATM',
+    title: 'Step 3: Add Smart Validations',
+    shortTitle: 'Smart Guards',
     xp: 70,
-    summary: 'Combine PIN security, menu choices, and full real-world validation rules.',
+    summary: 'Finish the same atm_simulator.c with invalid amount, insufficient balance & bad choice checks.',
     prompt:
-      'Build Ashish’s complete single-run Smart ATM (starting balance = 5000, correct PIN = 1234). First verify the PIN. Only if valid, read the menu choice (1=Balance, 2=Deposit, 3=Withdraw) and validate invalid choices, deposit <= 0, withdrawal <= 0, and insufficient balance (amount > balance).',
+      'Keep your Step 1 & Step 2 code right here in atm_simulator.c! Now add safety validations inside your menu so Ashish’s ATM rejects invalid deposit/withdrawal amounts (<= 0), insufficient balance (amount > balance), and invalid menu choices.',
     requirements: [
-      'Initialize int balance = 5000; and int correctPin = 1234;',
-      'Wrong PIN → print "Invalid PIN" and stop (return 0;)',
-      'Choice 1 → print current balance (5000)',
-      'Choice 2 (Deposit) → if amount <= 0 print "Invalid Amount", else add & print new balance',
-      'Choice 3 (Withdraw) → if amount <= 0 print "Invalid Amount", else if amount > balance print "Insufficient Balance", else subtract & print new balance',
+      'Keep your PIN check (wrong PIN → "Invalid PIN" and stop) and int balance = 5000;',
+      'Deposit (choice 2) → if amount <= 0 print "Invalid Amount", else add & print balance',
+      'Withdraw (choice 3) → if amount <= 0 print "Invalid Amount", else if amount > balance print "Insufficient Balance", else subtract & print balance',
       'Any other choice → print "Invalid Choice"',
     ],
-    concepts: ['Nested if / switch', 'Validation Guards', 'Early return 0;', 'Level 1–6 Capstone'],
-    starterTip: 'Verify the PIN first and stop early if it is wrong. Then read the menu choice and validate each amount before updating balance.',
-    hint: 'First read pin and stop early with return 0; if pin != correctPin. Next read choice and handle 1, 2, 3, and default ("Invalid Choice"). Inside deposit/withdraw, check amount <= 0 ("Invalid Amount") and amount > balance ("Insufficient Balance") before updating balance.',
+    concepts: ['Nested if / switch', 'Validation Guards', 'Early return 0;', 'Complete ATM App'],
+    starterTip: 'Just add if / else if guards inside your existing deposit, withdraw, and default blocks — no rewriting needed!',
+    hint: 'Inside case 2 check if (amount <= 0) for "Invalid Amount" before updating balance. Inside case 3 check amount <= 0 first, then else if (amount > balance) for "Insufficient Balance". Add default: printf("Invalid Choice");.',
     starterCode: '',
     solutionCode: `#include <stdio.h>
 
@@ -208,6 +223,7 @@ int main() {
         printf("Invalid PIN");
         return 0;
     }
+    printf("Access Granted\\n");
 
     scanf("%d", &choice);
     switch (choice) {

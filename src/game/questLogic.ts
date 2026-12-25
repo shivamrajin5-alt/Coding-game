@@ -47,6 +47,7 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
     completedChallenges: [],
     missionCompleted: false,
     unlockedHints: [],
+    draftCode: '',
   },
 };
 
@@ -54,6 +55,7 @@ export const DEFAULT_ATM_MISSION_STATE: SpecialMissionProgress = {
   completedChallenges: [],
   missionCompleted: false,
   unlockedHints: [],
+  draftCode: '',
 };
 
 export function getAtmMissionState(progress: PlayerProgress): SpecialMissionProgress {
@@ -64,6 +66,7 @@ export function getAtmMissionState(progress: PlayerProgress): SpecialMissionProg
     missionCompleted: Boolean(raw.missionCompleted),
     unlockedHints: Array.isArray(raw.unlockedHints) ? raw.unlockedHints : [],
     completedAt: typeof raw.completedAt === 'string' ? raw.completedAt : undefined,
+    draftCode: typeof raw.draftCode === 'string' ? raw.draftCode : '',
   };
 }
 
@@ -431,6 +434,18 @@ export function unlockAtmHint(progress: PlayerProgress, challengeId: string): Pl
     atmMission: {
       ...current,
       unlockedHints: [...current.unlockedHints, challengeId],
+    },
+  };
+}
+
+export function saveAtmDraftCode(progress: PlayerProgress, draftCode: string): PlayerProgress {
+  const current = getAtmMissionState(progress);
+  if (current.draftCode === draftCode) return progress;
+  return {
+    ...progress,
+    atmMission: {
+      ...current,
+      draftCode,
     },
   };
 }

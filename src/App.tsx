@@ -70,6 +70,7 @@ import {
   markLevel5StageCompleted,
   markLevel6StageCompleted,
   markStageCompleted,
+  saveAtmDraftCode,
   saveProgress,
   spendCoins,
   unlockAtmHint,
@@ -1117,6 +1118,10 @@ export default function App() {
     return true;
   }
 
+  function handleSaveAtmDraft(code: string) {
+    setProgress((prev) => saveAtmDraftCode(prev, code));
+  }
+
   function handleResetProgress() {
     setProgress(DEFAULT_PROGRESS);
     setActiveStage(1);
@@ -1487,6 +1492,7 @@ export default function App() {
               missionState={atmState}
               onSolveChallenge={handleSolveAtmChallenge}
               onUnlockHint={handleUnlockAtmHint}
+              onSaveDraft={handleSaveAtmDraft}
               onBackToMap={() => setActiveView('map')}
               onViewAchievements={() => setActiveView('achievements')}
               onSound={triggerSound}
