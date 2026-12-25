@@ -6,6 +6,7 @@ import { LEVEL2_VIDEO_DURATION_SEC } from '../data/level2';
 import { LEVEL3_VIDEO_DURATION_SEC } from '../data/level3';
 import { LEVEL4_VIDEO_DURATION_SEC } from '../data/level4';
 import { LEVEL5_VIDEO_DURATION_SEC } from '../data/level5';
+import { LEVEL6_VIDEO_DURATION_SEC } from '../data/level6';
 import {
   EXTRA_HEART_COST_COINS,
   HINT_COST_COINS,
@@ -15,6 +16,7 @@ import {
   getLevel3State,
   getLevel4State,
   getLevel5State,
+  getLevel6State,
   getPlayerCoins,
   getPlayerRank,
 } from '../game/questLogic';
@@ -36,6 +38,7 @@ export function ProfileView({ progress, onUpdateName }: ProfileViewProps) {
   const l3 = getLevel3State(progress);
   const l4 = getLevel4State(progress);
   const l5 = getLevel5State(progress);
+  const l6 = getLevel6State(progress);
   const watchPct = progress.videoWatched
     ? 100
     : computeWatchPercent(progress.videoMaxWatchedSec, LEVEL1_VIDEO_DURATION_SEC);
@@ -51,12 +54,16 @@ export function ProfileView({ progress, onUpdateName }: ProfileViewProps) {
   const l5WatchPct = l5.videoWatched
     ? 100
     : computeWatchPercent(l5.videoMaxWatchedSec, LEVEL5_VIDEO_DURATION_SEC);
+  const l6WatchPct = l6.videoWatched
+    ? 100
+    : computeWatchPercent(l6.videoMaxWatchedSec, LEVEL6_VIDEO_DURATION_SEC);
   const totalStagesCleared =
     progress.level1CompletedStages.length +
     l2.completedStages.length +
     l3.completedStages.length +
     l4.completedStages.length +
-    l5.completedStages.length;
+    l5.completedStages.length +
+    l6.completedStages.length;
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -159,7 +166,7 @@ export function ProfileView({ progress, onUpdateName }: ProfileViewProps) {
           <Flame className="h-5 w-5 text-orange-400" aria-hidden="true" />
           <p className="mt-2 text-xs text-slate-400">Stages Cleared</p>
           <p className="font-mono mt-0.5 text-2xl font-bold tabular-nums text-white">
-            {totalStagesCleared}/25
+            {totalStagesCleared}/30
           </p>
         </div>
         <div className="rounded-2xl border border-indigo-300/20 bg-[#121E3D] p-4">
@@ -298,6 +305,32 @@ export function ProfileView({ progress, onUpdateName }: ProfileViewProps) {
               <dt className="text-xs text-slate-400">Coding Labs</dt>
               <dd className="font-mono mt-1 font-semibold tabular-nums text-amber-300">
                 {l5.solvedChallenges.length}/3
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="rounded-2xl border border-indigo-300/20 bg-[#121E3D] p-5">
+          <h3 className="font-display text-base font-bold text-white">
+            Level 6 Breakdown
+          </h3>
+          <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
+            <div>
+              <dt className="text-xs text-slate-400">Video Watched</dt>
+              <dd className="font-mono mt-1 font-semibold tabular-nums text-emerald-300">
+                {l6WatchPct}%
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-400">Best Quiz</dt>
+              <dd className="font-mono mt-1 font-semibold tabular-nums text-sky-300">
+                {l6.quizBestScore}/9
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-400">Coding Labs</dt>
+              <dd className="font-mono mt-1 font-semibold tabular-nums text-amber-300">
+                {l6.solvedChallenges.length}/3
               </dd>
             </div>
           </dl>

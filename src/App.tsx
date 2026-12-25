@@ -31,6 +31,12 @@ import {
   LEVEL5_STAGE_META,
 } from './data/level5';
 import {
+  LEVEL6_BOSS_QUESTIONS,
+  LEVEL6_CODING_CHALLENGES,
+  LEVEL6_CONTENT,
+  LEVEL6_STAGE_META,
+} from './data/level6';
+import {
   DEFAULT_PROGRESS,
   canAffordCoins,
   computeBossRewardXp,
@@ -39,6 +45,7 @@ import {
   getLevel3State,
   getLevel4State,
   getLevel5State,
+  getLevel6State,
   getPlayerCoins,
   isLevel2Unlocked,
   isLevel3Completed,
@@ -47,12 +54,15 @@ import {
   isLevel4Unlocked,
   isLevel5Completed,
   isLevel5Unlocked,
+  isLevel6Completed,
+  isLevel6Unlocked,
   isStageUnlocked,
   loadProgress,
   markLevel2StageCompleted,
   markLevel3StageCompleted,
   markLevel4StageCompleted,
   markLevel5StageCompleted,
+  markLevel6StageCompleted,
   markStageCompleted,
   saveProgress,
   spendCoins,
@@ -76,6 +86,9 @@ export default function App() {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const saved = loadProgress();
+      if (params.get('autostart') === '6') {
+        return isLevel6Unlocked(saved) ? 'level6' : 'hub';
+      }
       if (params.get('autostart') === '5') {
         return isLevel5Unlocked(saved) ? 'level5' : 'hub';
       }
@@ -114,6 +127,10 @@ export default function App() {
     const l5 = getLevel5State(loadProgress());
     return isStageUnlocked(l5.currentStage, l5.completedStages) ? l5.currentStage : 1;
   });
+  const [activeL6Stage, setActiveL6Stage] = useState<StageId>(() => {
+    const l6 = getLevel6State(loadProgress());
+    return isStageUnlocked(l6.currentStage, l6.completedStages) ? l6.currentStage : 1;
+  });
   const [selectedMapLevel, setSelectedMapLevel] = useState(1);
   const [aiOpen, setAiOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -143,7 +160,8 @@ export default function App() {
       activeView === 'level2' ||
       activeView === 'level3' ||
       activeView === 'level4' ||
-      activeView === 'level5'
+      activeView === 'level5' ||
+      activeView === 'level6'
         ? 'playing'
         : 'title';
   }, [activeView]);
@@ -163,6 +181,7 @@ export default function App() {
   const l3State = getLevel3State(progress);
   const l4State = getLevel4State(progress);
   const l5State = getLevel5State(progress);
+  const l6State = getLevel6State(progress);
   const level2Unlocked = isLevel2Unlocked(progress);
   const level3Unlocked = isLevel3Unlocked(progress);
   const level3Completed = isLevel3Completed(progress);
@@ -170,6 +189,8 @@ export default function App() {
   const level4Completed = isLevel4Completed(progress);
   const level5Unlocked = isLevel5Unlocked(progress);
   const level5Completed = isLevel5Completed(progress);
+  const level6Unlocked = isLevel6Unlocked(progress);
+  const level6Completed = isLevel6Completed(progress);
 
   // Level 1 Navigation & Handlers
   function handleEnterLevel1(stage?: StageId) {
@@ -877,6 +898,151 @@ export default function App() {
     showToast(`Level 5 conquered! +${bossXp} XP & "Level 5 Champion" badge unlocked.`);
   }
 
+  // Level 6 Navigation & Handlers
+  function handleEnterLevel6(stage?: StageId) {
+    if (!isLevel6Unlocked(progress)) {
+      triggerSound('wrong');
+      showToast('Complete Level 5 first to unlock Level 6!');
+      return;
+    }
+    triggerSound('click');
+    const target = stage && isStageUnlocked(stage, l6State.completedStages) ? stage : 1;
+    setActiveL6Stage(target);
+    setProgress((prev) => ({
+      ...prev,
+      level6: { ...getLevel6State(prev), currentStage: target },
+    }));
+    setActiveView('level6');
+  }
+
+  function handleSelectL6Stage(stage: StageId) {
+    if (!isLevel6Unlocked(progress)) return;
+    if (!isStageUnlocked(stage, l6State.completedStages)) return;
+    setActiveL6Stage(stage);
+    setProgress((prev) => ({
+      ...prev,
+      level6: { ...getLevel6State(prev), currentStage: stage },
+    }));
+  }
+
+  function handleSaveL6WatchProgress(maxWatchedSec: number) {
+    setProgress((prev) => {
+      const l6 = getLevel6State(prev);
+      if (maxWatchedSec <= l6.videoMaxWatchedSec) return prev;
+      return { ...prev, level6: { ...l6, videoMaxWatchedSec: maxWatchedSec } };
+    });
+  }
+
+  function handleCompleteL6Stage1() {
+    triggerSound('correct');
+    setProgress((prev) =>
+      markLevel6StageCompleted(prev, 1, 150, 'l6_video_explorer', {
+        videoWatched: true,
+      })
+    );
+    showToast('Level 6 video complete! +150 XP & "Decision Story Watcher" badge unlocked.');
+  }
+
+  function handleFinishL6Quiz(score: number) {
+    setProgress((prev) => {
+      const l6 = getLevel6State(prev);
+      const nextBest = Math.max(l6.quizBestScore, score);
+      if (score >= LEVEL6_CONTENT.quizPassThreshold) {
+        const badgeId =
+          score >= LEVEL6_CONTENT.quizBadgeThreshold ? 'l6_decision_scholar' : undefined;
+        return markLevel6StageCompleted(prev, 2, 200, badgeId, {
+          quizBestScore: nextBest,
+        });
+      }
+      return { ...prev, level6: { ...l6, quizBestScore: nextBest } };
+    });
+    if (score >= LEVEL6_CONTENT.quizPassThreshold) {
+      triggerSound('correct');
+      showToast(
+        score >= LEVEL6_CONTENT.quizBadgeThreshold
+          ? 'Level 6 Quiz passed! +200 XP & "Branching Scholar" badge unlocked.'
+          : 'Level 6 Quiz passed! +200 XP earned. Coding Challenge unlocked!'
+      );
+    }
+  }
+
+  function handleSolveL6Challenge(challengeId: string, xp: number) {
+    setProgress((prev) => {
+      const l6 = getLevel6State(prev);
+      if (l6.solvedChallenges.includes(challengeId)) return prev;
+      const nextSolved = [...l6.solvedChallenges, challengeId];
+      const allDone = LEVEL6_CODING_CHALLENGES.every((c) => nextSolved.includes(c.id));
+      let next: PlayerProgress = {
+        ...prev,
+        xp: prev.xp + xp,
+        level6: { ...l6, solvedChallenges: nextSolved },
+      };
+      if (allDone) {
+        next = markLevel6StageCompleted(next, 3, 0, 'l6_flow_smith', {
+          solvedChallenges: nextSolved,
+        });
+        showToast('All 3 Level 6 coding challenges solved! "Control Flow Builder" badge unlocked.');
+      } else {
+        showToast(`Challenge solved! +${xp} XP earned.`);
+      }
+      return next;
+    });
+  }
+
+  function handleSolveL6Timeline() {
+    setProgress((prev) => {
+      const l6 = getLevel6State(prev);
+      if (l6.timelinePuzzleSolved) return prev;
+      let next: PlayerProgress = {
+        ...prev,
+        xp: prev.xp + 100,
+        level6: { ...l6, timelinePuzzleSolved: true },
+      };
+      if (l6.codePuzzleSolved) {
+        next = markLevel6StageCompleted(next, 4, 0, 'l6_switch_architect', {
+          timelinePuzzleSolved: true,
+        });
+        showToast('Both Level 6 puzzles complete! "Switch Menu Architect" badge unlocked.');
+      } else {
+        showToast('Decision Ladder puzzle solved! +100 XP earned.');
+      }
+      return next;
+    });
+  }
+
+  function handleSolveL6CodePuzzle() {
+    setProgress((prev) => {
+      const l6 = getLevel6State(prev);
+      if (l6.codePuzzleSolved) return prev;
+      let next: PlayerProgress = {
+        ...prev,
+        xp: prev.xp + 100,
+        level6: { ...l6, codePuzzleSolved: true },
+      };
+      if (l6.timelinePuzzleSolved) {
+        next = markLevel6StageCompleted(next, 4, 0, 'l6_switch_architect', {
+          codePuzzleSolved: true,
+        });
+        showToast('Both Level 6 puzzles complete! "Switch Menu Architect" badge unlocked.');
+      } else {
+        showToast('Switch Date Menu Assembly solved! +100 XP earned.');
+      }
+      return next;
+    });
+  }
+
+  function handleL6BossVictory(heartsLeft: number) {
+    const bossXp = computeBossRewardXp(LEVEL6_BOSS_QUESTIONS);
+    setProgress((prev) => {
+      const l6 = getLevel6State(prev);
+      return markLevel6StageCompleted(prev, 5, bossXp, 'l6_decision_champion', {
+        bossDefeated: true,
+        bossBestHeartsLeft: Math.max(l6.bossBestHeartsLeft, heartsLeft),
+      });
+    });
+    showToast(`Level 6 conquered! +${bossXp} XP & "Level 6 Champion" badge unlocked.`);
+  }
+
   function handleResetProgress() {
     setProgress(DEFAULT_PROGRESS);
     setActiveStage(1);
@@ -884,6 +1050,7 @@ export default function App() {
     setActiveL3Stage(1);
     setActiveL4Stage(1);
     setActiveL5Stage(1);
+    setActiveL6Stage(1);
     setActiveView('hub');
     showToast('Progress reset. Ready for a fresh start!');
   }
@@ -927,29 +1094,35 @@ export default function App() {
     LEVEL4_STAGE_META.find((s) => !l4State.completedStages.includes(s.id))?.id ?? 1;
   const nextIncompleteL5Stage: StageId =
     LEVEL5_STAGE_META.find((s) => !l5State.completedStages.includes(s.id))?.id ?? 1;
+  const nextIncompleteL6Stage: StageId =
+    LEVEL6_STAGE_META.find((s) => !l6State.completedStages.includes(s.id))?.id ?? 1;
 
   const activeStageMeta =
-    activeView === 'level5'
-      ? LEVEL5_STAGE_META.find((s) => s.id === activeL5Stage)
-      : activeView === 'level4'
-        ? LEVEL4_STAGE_META.find((s) => s.id === activeL4Stage)
-        : activeView === 'level3'
-          ? LEVEL3_STAGE_META.find((s) => s.id === activeL3Stage)
-          : activeView === 'level2'
-            ? LEVEL2_STAGE_META.find((s) => s.id === activeL2Stage)
-            : STAGE_META.find((s) => s.id === activeStage);
+    activeView === 'level6'
+      ? LEVEL6_STAGE_META.find((s) => s.id === activeL6Stage)
+      : activeView === 'level5'
+        ? LEVEL5_STAGE_META.find((s) => s.id === activeL5Stage)
+        : activeView === 'level4'
+          ? LEVEL4_STAGE_META.find((s) => s.id === activeL4Stage)
+          : activeView === 'level3'
+            ? LEVEL3_STAGE_META.find((s) => s.id === activeL3Stage)
+            : activeView === 'level2'
+              ? LEVEL2_STAGE_META.find((s) => s.id === activeL2Stage)
+              : STAGE_META.find((s) => s.id === activeStage);
   const stageContext =
-    activeView === 'level5' && activeStageMeta
-      ? `Level 5: Operators & Expressions — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
-      : activeView === 'level4' && activeStageMeta
-        ? `Level 4: Input & Output — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
-        : activeView === 'level3' && activeStageMeta
-          ? `Level 3: C Tokens & Syntax — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
-          : activeView === 'level2' && activeStageMeta
-            ? `Level 2: Variables & Data Types — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
-            : activeView === 'level1' && activeStageMeta
-              ? `Level 1: History of C — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
-              : 'CodeVerse Dashboard — Levels 1–5';
+    activeView === 'level6' && activeStageMeta
+      ? `Level 6: Decision Making — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
+      : activeView === 'level5' && activeStageMeta
+        ? `Level 5: Operators & Expressions — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
+        : activeView === 'level4' && activeStageMeta
+          ? `Level 4: Input & Output — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
+          : activeView === 'level3' && activeStageMeta
+            ? `Level 3: C Tokens & Syntax — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
+            : activeView === 'level2' && activeStageMeta
+              ? `Level 2: Variables & Data Types — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
+              : activeView === 'level1' && activeStageMeta
+                ? `Level 1: History of C — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
+                : 'CodeVerse Dashboard — Levels 1–6';
 
   return (
     <div className="min-h-screen text-slate-100">
@@ -983,6 +1156,7 @@ export default function App() {
               onEnterLevel3={handleEnterLevel3}
               onEnterLevel4={handleEnterLevel4}
               onEnterLevel5={handleEnterLevel5}
+              onEnterLevel6={handleEnterLevel6}
               onOpenMap={() => {
                 triggerSound('click');
                 setActiveView('map');
@@ -998,6 +1172,7 @@ export default function App() {
                 level3Completed={level3Completed}
                 level4Completed={level4Completed}
                 level5Completed={level5Completed}
+                level6Completed={level6Completed}
                 selectedLevelNumber={selectedMapLevel}
                 onSelectLevel={setSelectedMapLevel}
                 onPlayLevel1={() =>
@@ -1015,6 +1190,9 @@ export default function App() {
                 onPlayLevel5={() =>
                   handleEnterLevel5(level5Completed ? 1 : nextIncompleteL5Stage)
                 }
+                onPlayLevel6={() =>
+                  handleEnterLevel6(level6Completed ? 1 : nextIncompleteL6Stage)
+                }
               />
             </div>
           )}
@@ -1023,15 +1201,17 @@ export default function App() {
             <PracticeArena
               progress={progress}
               onLaunchStage={(level, stage) =>
-                level === 5
-                  ? handleEnterLevel5(stage)
-                  : level === 4
-                    ? handleEnterLevel4(stage)
-                    : level === 3
-                      ? handleEnterLevel3(stage)
-                      : level === 2
-                        ? handleEnterLevel2(stage)
-                        : handleEnterLevel1(stage)
+                level === 6
+                  ? handleEnterLevel6(stage)
+                  : level === 5
+                    ? handleEnterLevel5(stage)
+                    : level === 4
+                      ? handleEnterLevel4(stage)
+                      : level === 3
+                        ? handleEnterLevel3(stage)
+                        : level === 2
+                          ? handleEnterLevel2(stage)
+                          : handleEnterLevel1(stage)
               }
             />
           )}
@@ -1041,15 +1221,17 @@ export default function App() {
               progress={progress}
               onResetProgress={handleResetProgress}
               onBackToLevel1={() =>
-                level5Unlocked
-                  ? handleEnterLevel5(activeL5Stage)
-                  : level4Unlocked
-                    ? handleEnterLevel4(activeL4Stage)
-                    : level3Unlocked
-                      ? handleEnterLevel3(activeL3Stage)
-                      : level2Unlocked
-                        ? handleEnterLevel2(activeL2Stage)
-                        : handleEnterLevel1(activeStage)
+                level6Unlocked
+                  ? handleEnterLevel6(activeL6Stage)
+                  : level5Unlocked
+                    ? handleEnterLevel5(activeL5Stage)
+                    : level4Unlocked
+                      ? handleEnterLevel4(activeL4Stage)
+                      : level3Unlocked
+                        ? handleEnterLevel3(activeL3Stage)
+                        : level2Unlocked
+                          ? handleEnterLevel2(activeL2Stage)
+                          : handleEnterLevel1(activeStage)
               }
             />
           )}
@@ -1188,6 +1370,30 @@ export default function App() {
               onSolveTimeline={handleSolveL5Timeline}
               onSolveCodePuzzle={handleSolveL5CodePuzzle}
               onBossVictory={handleL5BossVictory}
+              onSpendCoins={handleSpendCoins}
+              onSound={triggerSound}
+            />
+          )}
+
+          {activeView === 'level6' && level6Unlocked && (
+            <Level1Arena
+              key="arena-l6"
+              content={LEVEL6_CONTENT}
+              levelState={l6State}
+              xp={progress.xp}
+              muted={progress.muted}
+              coins={getPlayerCoins(progress)}
+              activeStage={activeL6Stage}
+              onSelectStage={handleSelectL6Stage}
+              onBackToHub={() => setActiveView('map')}
+              onToggleMute={() => setProgress((prev) => ({ ...prev, muted: !prev.muted }))}
+              onSaveWatchProgress={handleSaveL6WatchProgress}
+              onCompleteStage1={handleCompleteL6Stage1}
+              onFinishQuiz={handleFinishL6Quiz}
+              onSolveChallenge={handleSolveL6Challenge}
+              onSolveTimeline={handleSolveL6Timeline}
+              onSolveCodePuzzle={handleSolveL6CodePuzzle}
+              onBossVictory={handleL6BossVictory}
               onSpendCoins={handleSpendCoins}
               onSound={triggerSound}
             />

@@ -64,12 +64,13 @@ export const ROADMAP_LEVELS: RoadmapLevel[] = [
   {
     number: 6,
     title: 'Decision Making',
-    subtitle: 'Guide program flow with if, else if, else, nested conditions, and switch-case blocks.',
+    subtitle: 'Guide program flow with if, if-else, else-if ladders, nested if, switch-case, break, and ternary (? :).',
     difficulty: 'Easy',
-    estimatedMinutes: 25,
-    xpReward: 1400,
+    estimatedMinutes: 22,
+    xpReward: 930,
     status: 'locked',
-    topics: ['if / else if / else', 'switch-case', 'Ternary operator'],
+    topics: ['if / if-else / else-if / nested', 'switch-case & break;', 'Ternary operator (? :)'],
+    specialChallenge: '3-Round Decision Judge Boss',
   },
   {
     number: 7,
@@ -425,10 +426,54 @@ export const LEVEL5_BADGES: AchievementBadge[] = [
   },
 ];
 
+export const LEVEL6_BADGES: AchievementBadge[] = [
+  {
+    id: 'l6_video_explorer',
+    title: 'Decision Story Watcher',
+    description: 'Watched the full Priya Ka Faisla — Decision Making animated lesson.',
+    xpBonus: 150,
+    unlockedWhen: 'Complete Level 6 · Stage 1',
+    level: 6,
+  },
+  {
+    id: 'l6_decision_scholar',
+    title: 'Branching Scholar',
+    description: 'Scored 6/9 or higher on the Easy & Medium Decision Making quiz.',
+    xpBonus: 200,
+    unlockedWhen: 'Score 6/9+ in Level 6 · Stage 2',
+    level: 6,
+  },
+  {
+    id: 'l6_flow_smith',
+    title: 'Control Flow Builder',
+    description: 'Solved if-else, switch with break;, and ternary coding challenges.',
+    xpBonus: 300,
+    unlockedWhen: 'Solve all 3 coding challenges in Level 6 · Stage 3',
+    level: 6,
+  },
+  {
+    id: 'l6_switch_architect',
+    title: 'Switch Menu Architect',
+    description: 'Ordered all 6 decision tools and assembled the switch-case menu cleanly.',
+    xpBonus: 200,
+    unlockedWhen: 'Complete both puzzles in Level 6 · Stage 4',
+    level: 6,
+  },
+  {
+    id: 'l6_decision_champion',
+    title: 'Level 6 Champion',
+    description: 'Defeated The Decision Judge across all 3 branching boss rounds.',
+    xpBonus: 80,
+    unlockedWhen: 'Defeat the Level 6 Boss in Stage 5',
+    level: 6,
+  },
+];
+
 export const ALL_BADGES: AchievementBadge[] = [
   ...LEVEL1_BADGES,
   ...LEVEL2_BADGES,
   ...LEVEL3_BADGES,
   ...LEVEL4_BADGES,
   ...LEVEL5_BADGES,
+  ...LEVEL6_BADGES,
 ];

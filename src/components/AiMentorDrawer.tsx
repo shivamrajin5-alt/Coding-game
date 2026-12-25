@@ -13,17 +13,17 @@ interface AiMentorDrawerProps {
 }
 
 const STARTER_PROMPTS = [
+  'Why do we need break; inside a switch-case block?',
+  'When should I use if-else vs switch vs ternary (? :)?',
   'Why does 10 + 5 * 2 equal 20 instead of 30 in C?',
   'What is the difference between = and == in C?',
-  'Why do we need & in scanf("%d", &age);?',
-  'What are the 5 C tokens in int pyaar = 100;?',
 ];
 
 export function AiMentorDrawer({ open, stageContext, onClose }: AiMentorDrawerProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'model',
-      text: 'Hello! I am Ritchie AI. Ask me anything about Levels 1–5 — stdio.h, variables, C tokens, printf()/scanf(), or operators (+ - * / %, ==, && || !, +=, ++/--, precedence)!',
+      text: 'Hello! I am Ritchie AI. Ask me anything about Levels 1–6 — stdio.h, variables, C tokens, printf()/scanf(), operators, or decision making (if, if-else, else-if, nested if, switch-case, break, and ? :)!',
     },
   ]);
   const [input, setInput] = useState('');

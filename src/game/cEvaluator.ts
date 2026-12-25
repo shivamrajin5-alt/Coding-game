@@ -73,7 +73,7 @@ function tokenizeExpr(raw: string): OpToken[] | null {
       i += 1;
       continue;
     }
-    if ('+-*/%><!'.includes(ch)) {
+    if ('+-*/%><!?:'.includes(ch)) {
       tokens.push({ kind: 'op', op: ch });
       i += 1;
       continue;
@@ -107,6 +107,23 @@ function evalSimpleExpr(rawExpr: string, vars: Record<string, VarEntry>): ExprVa
   let pos = 0;
   const peek = () => tokenList[pos];
   const consume = () => tokenList[pos++];
+
+  function parseTernary(): ExprVal | null {
+    const cond = parseLogicalOr();
+    if (!cond) return null;
+    if (peek()?.kind === 'op' && (peek() as { op: string }).op === '?') {
+      consume();
+      const whenTrue = parseTernary();
+      if (!whenTrue) return null;
+      const colon = peek();
+      if (!colon || colon.kind !== 'op' || colon.op !== ':') return null;
+      consume();
+      const whenFalse = parseTernary();
+      if (!whenFalse) return null;
+      return cond.value !== 0 ? whenTrue : whenFalse;
+    }
+    return cond;
+  }
 
   function parseLogicalOr(): ExprVal | null {
     let left = parseLogicalAnd();
@@ -266,7 +283,7 @@ function evalSimpleExpr(rawExpr: string, vars: Record<string, VarEntry>): ExprVa
     }
     if (t.kind === 'paren' && t.ch === '(') {
       consume();
-      const inner = parseLogicalOr();
+      const inner = parseTernary();
       if (!inner) return null;
       const close = peek();
       if (!close || close.kind !== 'paren' || close.ch !== ')') return null;
@@ -276,8 +293,8 @@ function evalSimpleExpr(rawExpr: string, vars: Record<string, VarEntry>): ExprVa
     return null;
   }
 
-  const result = parseLogicalOr();
-  if (!result || pos !== tokens.length) return null;
+  const result = parseTernary();
+  if (!result || pos !== tokenList.length) return null;
   return result;
 }
 
@@ -310,6 +327,161 @@ function splitPrintfArgs(argsRaw: string): string[] {
   return parts;
 }
 
+function findMatchingDelim(src: string, openIdx: number, openCh: string, closeCh: string): number {
+  let depth = 0;
+  let inDouble = false;
+  let inSingle = false;
+  for (let i = openIdx; i < src.length; i += 1) {
+    const ch = src[i];
+    const prev = src[i - 1];
+    if (ch === '"' && !inSingle && prev !== '\\') {
+      inDouble = !inDouble;
+      continue;
+    }
+    if (ch === "'" && !inDouble && prev !== '\\') {
+      inSingle = !inSingle;
+      continue;
+    }
+    if (inDouble || inSingle) continue;
+    if (ch === openCh) depth += 1;
+    else if (ch === closeCh) {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function findStatementEnd(src: string, start: number): number {
+  let inDouble = false;
+  let inSingle = false;
+  let parenDepth = 0;
+  for (let i = start; i < src.length; i += 1) {
+    const ch = src[i];
+    const prev = src[i - 1];
+    if (ch === '"' && !inSingle && prev !== '\\') {
+      inDouble = !inDouble;
+      continue;
+    }
+    if (ch === "'" && !inDouble && prev !== '\\') {
+      inSingle = !inSingle;
+      continue;
+    }
+    if (inDouble || inSingle) continue;
+    if (ch === '(') parenDepth += 1;
+    else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+    else if (ch === ';' && parenDepth === 0) return i;
+  }
+  return src.length;
+}
+
+function splitTopLevelTernary(stmt: string): { cond: string; whenTrue: string; whenFalse: string } | null {
+  let inDouble = false;
+  let inSingle = false;
+  let parenDepth = 0;
+  let qIdx = -1;
+  let ternaryDepth = 0;
+  let colonIdx = -1;
+
+  for (let i = 0; i < stmt.length; i += 1) {
+    const ch = stmt[i];
+    const prev = stmt[i - 1];
+    if (ch === '"' && !inSingle && prev !== '\\') {
+      inDouble = !inDouble;
+      continue;
+    }
+    if (ch === "'" && !inDouble && prev !== '\\') {
+      inSingle = !inSingle;
+      continue;
+    }
+    if (inDouble || inSingle) continue;
+    if (ch === '(') parenDepth += 1;
+    else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+    else if (parenDepth === 0 && ch === '?') {
+      if (qIdx === -1) qIdx = i;
+      else ternaryDepth += 1;
+    } else if (parenDepth === 0 && ch === ':' && qIdx !== -1) {
+      if (ternaryDepth === 0) {
+        colonIdx = i;
+        break;
+      }
+      ternaryDepth -= 1;
+    }
+  }
+
+  if (qIdx === -1 || colonIdx === -1) return null;
+  const cond = stmt.slice(0, qIdx).trim();
+  // Do not treat declarations/assignments like `int x = a ? b : c` as standalone ternary statements
+  if (/^(?:const\s+)?(?:unsigned\s+|short\s+|long\s+)*(?:int|float|double|char)\s+/.test(cond)) {
+    return null;
+  }
+  if (/(^|[^=!<>])=([^=]|$)/.test(cond)) {
+    return null;
+  }
+  return {
+    cond,
+    whenTrue: stmt.slice(qIdx + 1, colonIdx).trim(),
+    whenFalse: stmt.slice(colonIdx + 1).trim(),
+  };
+}
+
+function readBranchBody(src: string, start: number): { body: string; nextIndex: number } {
+  let i = start;
+  while (i < src.length && /\s/.test(src[i])) i += 1;
+  if (src[i] === '{') {
+    const closeIdx = findMatchingDelim(src, i, '{', '}');
+    if (closeIdx === -1) return { body: src.slice(i + 1), nextIndex: src.length };
+    return { body: src.slice(i + 1, closeIdx), nextIndex: closeIdx + 1 };
+  }
+  // Support chained `else if (...) ...`
+  if (src.slice(i).startsWith('if') && /^if\s*\(/.test(src.slice(i))) {
+    const openP = src.indexOf('(', i);
+    const closeP = findMatchingDelim(src, openP, '(', ')');
+    if (closeP !== -1) {
+      const inner = readBranchBody(src, closeP + 1);
+      let cursor = inner.nextIndex;
+      while (cursor < src.length && /\s/.test(src[cursor])) cursor += 1;
+      if (/^else\b/.test(src.slice(cursor))) {
+        const elseEnd = readBranchBody(src, cursor + 4);
+        return { body: src.slice(i, elseEnd.nextIndex), nextIndex: elseEnd.nextIndex };
+      }
+      return { body: src.slice(i, inner.nextIndex), nextIndex: inner.nextIndex };
+    }
+  }
+  const semi = findStatementEnd(src, i);
+  return { body: src.slice(i, Math.min(semi + 1, src.length)), nextIndex: semi + 1 };
+}
+
+interface SwitchClause {
+  isDefault: boolean;
+  caseExpr?: string;
+  body: string;
+}
+
+function parseSwitchClauses(switchBody: string): SwitchClause[] {
+  const clauses: SwitchClause[] = [];
+  const labelRe = /(?:^|[\s;{}])(case\s+[^:]+:|default\s*:)/g;
+  const matches: { index: number; len: number; raw: string }[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = labelRe.exec(switchBody)) !== null) {
+    const labelStart = m.index + m[0].indexOf(m[1]);
+    matches.push({ index: labelStart, len: m[1].length, raw: m[1] });
+  }
+  for (let idx = 0; idx < matches.length; idx += 1) {
+    const cur = matches[idx];
+    const bodyStart = cur.index + cur.len;
+    const bodyEnd = idx + 1 < matches.length ? matches[idx + 1].index : switchBody.length;
+    const body = switchBody.slice(bodyStart, bodyEnd).trim();
+    if (/^default\s*:/.test(cur.raw)) {
+      clauses.push({ isDefault: true, body });
+    } else {
+      const expr = cur.raw.replace(/^case\s+/, '').replace(/:$/, '').trim();
+      clauses.push({ isDefault: false, caseExpr: expr, body });
+    }
+  }
+  return clauses;
+}
+
 function executeMainStatements(
   code: string,
   errors: string[],
@@ -328,22 +500,39 @@ function executeMainStatements(
   let usedScanf = false;
   let inputCursor = 0;
 
-  const mainMatch = /\bint\s+main\s*\(\s*(?:void)?\s*\)\s*\{([\s\S]*)\}/.exec(code);
-  const body = mainMatch ? mainMatch[1] : code;
-  const statements = body.split(';').map((s) => s.trim()).filter(Boolean);
+  const mainHeaderMatch = /\bint\s+main\s*\(\s*(?:void)?\s*\)\s*\{/.exec(code);
+  let body = code;
+  if (mainHeaderMatch) {
+    const openBrace = mainHeaderMatch.index + mainHeaderMatch[0].length - 1;
+    const closeBrace = findMatchingDelim(code, openBrace, '{', '}');
+    body = closeBrace !== -1 ? code.slice(openBrace + 1, closeBrace) : code.slice(openBrace + 1);
+  }
 
-  for (const stmt of statements) {
-    if (stmt.startsWith('return')) continue;
+  function execSimpleStatement(rawStmt: string): 'break' | 'return' | 'continue' {
+    const stmt = rawStmt.trim();
+    if (!stmt) return 'continue';
+    if (stmt === 'break') return 'break';
+    if (stmt.startsWith('return')) return 'return';
+
+    // Standalone ternary statement: cond ? stmtA : stmtB
+    const ternary = splitTopLevelTernary(stmt);
+    if (ternary) {
+      const condVal = evalSimpleExpr(ternary.cond, vars);
+      if (condVal) {
+        return execSimpleStatement(condVal.value !== 0 ? ternary.whenTrue : ternary.whenFalse);
+      }
+      return 'continue';
+    }
 
     // printf(...)
     const printfMatch = /^printf\s*\(([\s\S]*)\)$/.exec(stmt);
     if (printfMatch) {
       const args = splitPrintfArgs(printfMatch[1].trim());
-      if (args.length === 0) continue;
+      if (args.length === 0) return 'continue';
       const fmtMatch = /^"((?:\\.|[^"\\])*)"$/.exec(args[0]);
       if (!fmtMatch) {
         errors.push('Place your text inside double quotes "..." inside printf().');
-        continue;
+        return 'continue';
       }
       let formatted = unescapeCString(fmtMatch[1]);
       const restArgs = args.slice(1);
@@ -376,7 +565,7 @@ function executeMainStatements(
       });
 
       outputs.push(formatted);
-      continue;
+      return 'continue';
     }
 
     // scanf(...)
@@ -386,17 +575,17 @@ function executeMainStatements(
       const args = splitPrintfArgs(scanfMatch[1].trim());
       if (args.length < 2) {
         errors.push('scanf() needs a format specifier and a variable address, e.g. scanf("%d", &age);.');
-        continue;
+        return 'continue';
       }
       const fmtMatch = /^"((?:\\.|[^"\\])*)"$/.exec(args[0]);
       if (!fmtMatch) {
         errors.push('Place your format specifier inside double quotes "..." inside scanf().');
-        continue;
+        return 'continue';
       }
       const specifiers = [...fmtMatch[1].matchAll(/%(lf|lld|d|f|c|s|u)/g)].map((m) => m[1]);
       if (specifiers.length === 0) {
         errors.push('Add a format specifier like %d, %f, %lf, or %c inside scanf().');
-        continue;
+        return 'continue';
       }
       const restArgs = args.slice(1);
       specifiers.forEach((spec, idx) => {
@@ -452,7 +641,7 @@ function executeMainStatements(
           }
         }
       });
-      continue;
+      return 'continue';
     }
 
     // Variable declarations: [const] (int|float|double|char) a = 1, b = 2, c
@@ -485,7 +674,7 @@ function executeMainStatements(
           vars[name] = { type: vType, value: 0 };
         }
       }
-      continue;
+      return 'continue';
     }
 
     // Increment / decrement statement: love++; love--; ++love; --love;
@@ -500,7 +689,7 @@ function executeMainStatements(
       } else {
         errors.push(`Variable "${name}" is not declared yet before using ${op}.`);
       }
-      continue;
+      return 'continue';
     }
 
     // Compound assignment: x += expr, x -= expr, x *= expr, x /= expr, x %= expr
@@ -533,7 +722,7 @@ function executeMainStatements(
           value: existing.type === 'int' || existing.type === 'char' ? Math.trunc(nextVal) : nextVal,
         };
       }
-      continue;
+      return 'continue';
     }
 
     // Assignment: x = expr
@@ -556,7 +745,130 @@ function executeMainStatements(
         }
       }
     }
+    return 'continue';
   }
+
+  function execBlock(src: string): 'break' | 'return' | 'continue' {
+    let i = 0;
+    while (i < src.length) {
+      while (i < src.length && /\s/.test(src[i])) i += 1;
+      if (i >= src.length) break;
+      if (src[i] === ';') {
+        i += 1;
+        continue;
+      }
+
+      // Block { ... }
+      if (src[i] === '{') {
+        const closeBrace = findMatchingDelim(src, i, '{', '}');
+        if (closeBrace === -1) break;
+        const status = execBlock(src.slice(i + 1, closeBrace));
+        if (status !== 'continue') return status;
+        i = closeBrace + 1;
+        continue;
+      }
+
+      const rest = src.slice(i);
+
+      // if (...) { ... } [else if (...) { ... }]* [else { ... }]
+      if (/^if\s*\(/.test(rest)) {
+        let matchedBranch = false;
+        let cursor = i;
+        while (cursor < src.length) {
+          const openP = src.indexOf('(', cursor);
+          const closeP = findMatchingDelim(src, openP, '(', ')');
+          if (closeP === -1) {
+            i = src.length;
+            break;
+          }
+          const condRaw = src.slice(openP + 1, closeP).trim();
+          const branch = readBranchBody(src, closeP + 1);
+          if (!matchedBranch) {
+            const condVal = evalSimpleExpr(condRaw, vars);
+            if (condVal && condVal.value !== 0) {
+              matchedBranch = true;
+              const status = execBlock(branch.body);
+              if (status !== 'continue') return status;
+            }
+          }
+          cursor = branch.nextIndex;
+          while (cursor < src.length && /\s/.test(src[cursor])) cursor += 1;
+          if (/^else\s+if\s*\(/.test(src.slice(cursor))) {
+            cursor += 4; // skip 'else', next loop iteration parses 'if (...)'
+            continue;
+          }
+          if (/^else\b/.test(src.slice(cursor))) {
+            const elseBranch = readBranchBody(src, cursor + 4);
+            if (!matchedBranch) {
+              const status = execBlock(elseBranch.body);
+              if (status !== 'continue') return status;
+            }
+            cursor = elseBranch.nextIndex;
+          }
+          i = cursor;
+          break;
+        }
+        continue;
+      }
+
+      // switch (expr) { case ...: ... break; default: ... }
+      if (/^switch\s*\(/.test(rest)) {
+        const openP = src.indexOf('(', i);
+        const closeP = findMatchingDelim(src, openP, '(', ')');
+        if (closeP === -1) break;
+        const switchExpr = src.slice(openP + 1, closeP).trim();
+        let braceIdx = closeP + 1;
+        while (braceIdx < src.length && /\s/.test(src[braceIdx])) braceIdx += 1;
+        if (src[braceIdx] !== '{') {
+          i = braceIdx;
+          continue;
+        }
+        const closeBrace = findMatchingDelim(src, braceIdx, '{', '}');
+        if (closeBrace === -1) break;
+        const switchBody = src.slice(braceIdx + 1, closeBrace);
+        const switchVal = evalSimpleExpr(switchExpr, vars);
+        const clauses = parseSwitchClauses(switchBody);
+
+        if (switchVal) {
+          let startIdx = -1;
+          let defaultIdx = -1;
+          for (let c = 0; c < clauses.length; c += 1) {
+            if (clauses[c].isDefault) {
+              defaultIdx = c;
+            } else if (clauses[c].caseExpr) {
+              const cv = evalSimpleExpr(clauses[c].caseExpr!, vars);
+              if (cv && Math.trunc(cv.value) === Math.trunc(switchVal.value)) {
+                startIdx = c;
+                break;
+              }
+            }
+          }
+          if (startIdx === -1) startIdx = defaultIdx;
+          if (startIdx !== -1) {
+            // Execute sequentially to faithfully model C fall-through when break; is omitted
+            for (let c = startIdx; c < clauses.length; c += 1) {
+              const status = execBlock(clauses[c].body);
+              if (status === 'break') break;
+              if (status === 'return') return 'return';
+            }
+          }
+        }
+        i = closeBrace + 1;
+        continue;
+      }
+
+      // Simple statement up to next top-level semicolon
+      const semi = findStatementEnd(src, i);
+      const stmt = src.slice(i, semi).trim();
+      const status = execSimpleStatement(stmt);
+      if (status === 'break') return 'break';
+      if (status === 'return') return 'return';
+      i = semi + 1;
+    }
+    return 'continue';
+  }
+
+  execBlock(body);
 
   return { vars, stdout: outputs.join(''), usedTempSwap, usedTypeCast, usedScanf };
 }

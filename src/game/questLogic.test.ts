@@ -18,6 +18,7 @@ import {
   getLevel3State,
   getLevel4State,
   getLevel5State,
+  getLevel6State,
   getPlayerCoins,
   getPlayerRank,
   isLevel1Completed,
@@ -29,11 +30,14 @@ import {
   isLevel4Unlocked,
   isLevel5Completed,
   isLevel5Unlocked,
+  isLevel6Completed,
+  isLevel6Unlocked,
   isStageUnlocked,
   markLevel2StageCompleted,
   markLevel3StageCompleted,
   markLevel4StageCompleted,
   markLevel5StageCompleted,
+  markLevel6StageCompleted,
   markStageCompleted,
   moveArrayItem,
   seededShuffle,
@@ -74,6 +78,13 @@ import {
   LEVEL5_MCQS,
   LEVEL5_PRECEDENCE_ITEMS,
 } from '../data/level5';
+import {
+  LEVEL6_BOSS_QUESTIONS,
+  LEVEL6_CODING_CHALLENGES,
+  LEVEL6_FLOW_ITEMS,
+  LEVEL6_MCQS,
+  LEVEL6_SWITCH_ASSEMBLY_LINES,
+} from '../data/level6';
 
 test('cEvaluator accepts valid Hello C solution', () => {
   const challenge = LEVEL1_CODING_CHALLENGES[0];
@@ -649,4 +660,115 @@ test('Level 5 stays strictly locked until Levels 1 through 4 are completed', () 
   assert.equal(isLevel5Completed(l5Done), true);
 });
 
+test('level 6 decision-making MCQs, coding labs, fall-through, puzzles, and boss work accurately', () => {
+  const l6Diffs = LEVEL6_MCQS.map((q) => q.difficulty);
+  assert.equal(LEVEL6_MCQS.length, 9);
+  assert.ok(l6Diffs.includes('Easy'));
+  assert.ok(l6Diffs.includes('Medium'));
+  assert.ok(!l6Diffs.includes('Hard'));
 
+  for (const ch of LEVEL6_CODING_CHALLENGES) {
+    const pass = evaluateCCode(ch.solutionCode, ch);
+    assert.equal(pass.success, true, `Expected ${ch.id} solution to pass: ${pass.errors.join('; ')}`);
+    const failStarter = evaluateCCode(ch.starterCode, ch);
+    assert.equal(failStarter.success, false, `Expected ${ch.id} starter code to fail before solving`);
+  }
+
+  // Verify switch fall-through bug in Challenge 2 starter produces "ParkGolgappe"
+  const switchChallenge = LEVEL6_CODING_CHALLENGES[1];
+  const switchStarter = evaluateCCode(switchChallenge.starterCode, switchChallenge);
+  assert.equal(switchStarter.success, false);
+  assert.equal(switchStarter.stdout, 'ParkGolgappe');
+
+  // Verify else-if ladder first-match-wins semantics
+  const elseIfCheck = evaluateCCode(
+    `#include <stdio.h>\nint main() { int mood = 1; if (mood == 1) printf("Happy"); else if (mood >= 1) printf("Busy"); else printf("Seen"); return 0; }`,
+    { ...LEVEL6_CODING_CHALLENGES[0], expectedOutput: 'Happy', requiredChecks: {} }
+  );
+  assert.equal(elseIfCheck.success, true);
+  assert.equal(elseIfCheck.stdout, 'Happy');
+
+  // Verify nested if execution
+  const nestedCheck = evaluateCCode(
+    `#include <stdio.h>\nint main() { int priya = 1, papa = 0, mummy = 1; if (priya == 1) { if (papa == 1) { if (mummy == 1) printf("Shaadi!"); } else { printf("Convince Papa"); } } return 0; }`,
+    { ...LEVEL6_CODING_CHALLENGES[0], expectedOutput: 'Convince Papa', requiredChecks: {} }
+  );
+  assert.equal(nestedCheck.success, true);
+  assert.equal(nestedCheck.stdout, 'Convince Papa');
+
+  // Verify false branch of standalone ternary
+  const ternaryFalse = evaluateCCode(
+    `#include <stdio.h>\nint main() { int priya = 0; priya == 1 ? printf("Haan") : printf("Naa"); return 0; }`,
+    { ...LEVEL6_CODING_CHALLENGES[2], expectedOutput: 'Naa', requiredChecks: {} }
+  );
+  assert.equal(ternaryFalse.success, true);
+  assert.equal(ternaryFalse.stdout, 'Naa');
+
+  assert.equal(
+    checkOrderMatch(
+      LEVEL6_FLOW_ITEMS.map((i) => i.id),
+      LEVEL6_FLOW_ITEMS
+    ).allCorrect,
+    true
+  );
+  assert.equal(
+    checkOrderMatch(
+      LEVEL6_SWITCH_ASSEMBLY_LINES.map((i) => i.id),
+      LEVEL6_SWITCH_ASSEMBLY_LINES
+    ).allCorrect,
+    true
+  );
+
+  assert.equal(LEVEL6_BOSS_QUESTIONS.length, 3);
+  assert.equal(computeBossRewardXp(LEVEL6_BOSS_QUESTIONS), 80);
+  assert.deepEqual(
+    LEVEL6_BOSS_QUESTIONS.map((q) => ({
+      round: q.roundLabel,
+      xp: q.xp,
+      difficulty: q.difficulty,
+    })),
+    [
+      { round: 'Round 1', xp: 20, difficulty: 'Easy' },
+      { round: 'Round 2', xp: 30, difficulty: 'Medium' },
+      { round: 'Round 3', xp: 30, difficulty: 'Medium' },
+    ]
+  );
+
+  const afterL6S1 = markLevel6StageCompleted(DEFAULT_PROGRESS, 1, 150, 'l6_video_explorer', {
+    videoWatched: true,
+  });
+  assert.equal(afterL6S1.xp, 150);
+  assert.equal(getLevel6State(afterL6S1).completedStages.includes(1), true);
+  assert.ok(afterL6S1.unlockedBadges.includes('l6_video_explorer'));
+  const repeated = markLevel6StageCompleted(afterL6S1, 1, 150, 'l6_video_explorer');
+  assert.equal(repeated.xp, 150);
+});
+
+test('Level 6 stays strictly locked until Levels 1 through 5 are completed', () => {
+  assert.equal(isLevel6Unlocked(DEFAULT_PROGRESS), false);
+  assert.equal(isLevel6Completed(DEFAULT_PROGRESS), false);
+
+  const l1 = {
+    ...DEFAULT_PROGRESS,
+    level1CompletedStages: [1, 2, 3, 4, 5] as (1 | 2 | 3 | 4 | 5)[],
+    bossDefeated: true,
+  };
+  const l2 = markLevel2StageCompleted(l1, 5, 80, 'l2_vault_breaker', { bossDefeated: true });
+  const l3 = markLevel3StageCompleted(l2, 5, 80, 'l3_compiler_victor', { bossDefeated: true });
+  const l4 = markLevel4StageCompleted(l3, 5, 150, 'l4_conversation_master', { bossDefeated: true });
+  assert.equal(isLevel6Unlocked(l4), false);
+
+  const l5Partial = markLevel5StageCompleted(l4, 4, 200);
+  assert.equal(isLevel6Unlocked(l5Partial), false);
+
+  const l5Done = markLevel5StageCompleted(l5Partial, 5, 80, 'l5_operator_champion', {
+    bossDefeated: true,
+  });
+  assert.equal(isLevel6Unlocked(l5Done), true);
+  assert.equal(isLevel6Completed(l5Done), false);
+
+  const l6Done = markLevel6StageCompleted(l5Done, 5, 80, 'l6_decision_champion', {
+    bossDefeated: true,
+  });
+  assert.equal(isLevel6Completed(l6Done), true);
+});

@@ -8,6 +8,7 @@ interface QuestMapBoardProps {
   level3Completed: boolean;
   level4Completed: boolean;
   level5Completed: boolean;
+  level6Completed: boolean;
   selectedLevelNumber: number;
   onSelectLevel: (levelNumber: number) => void;
   onPlayLevel1: () => void;
@@ -15,6 +16,7 @@ interface QuestMapBoardProps {
   onPlayLevel3: () => void;
   onPlayLevel4: () => void;
   onPlayLevel5: () => void;
+  onPlayLevel6: () => void;
 }
 
 const TOTAL_LEVELS = ROADMAP_LEVELS.length;
@@ -151,7 +153,8 @@ function getNodeState(
   level2Completed: boolean,
   level3Completed: boolean,
   level4Completed: boolean,
-  level5Completed: boolean
+  level5Completed: boolean,
+  level6Completed: boolean
 ): 'completed' | 'active' | 'unlocked-next' | 'locked' {
   if (level.number === 1) {
     return level1Completed ? 'completed' : 'active';
@@ -172,7 +175,19 @@ function getNodeState(
     if (!level1Completed || !level2Completed || !level3Completed || !level4Completed) return 'locked';
     return level5Completed ? 'completed' : 'active';
   }
-  if (level.number === 6 && level5Completed) {
+  if (level.number === 6) {
+    if (
+      !level1Completed ||
+      !level2Completed ||
+      !level3Completed ||
+      !level4Completed ||
+      !level5Completed
+    ) {
+      return 'locked';
+    }
+    return level6Completed ? 'completed' : 'active';
+  }
+  if (level.number === 7 && level6Completed) {
     return 'unlocked-next';
   }
   return 'locked';
@@ -184,6 +199,7 @@ export function QuestMapBoard({
   level3Completed,
   level4Completed,
   level5Completed,
+  level6Completed,
   selectedLevelNumber,
   onSelectLevel,
   onPlayLevel1,
@@ -191,6 +207,7 @@ export function QuestMapBoard({
   onPlayLevel3,
   onPlayLevel4,
   onPlayLevel5,
+  onPlayLevel6,
 }: QuestMapBoardProps) {
   const selectedLevel =
     ROADMAP_LEVELS.find((l) => l.number === selectedLevelNumber) ?? ROADMAP_LEVELS[0];
@@ -200,7 +217,8 @@ export function QuestMapBoard({
     level2Completed,
     level3Completed,
     level4Completed,
-    level5Completed
+    level5Completed,
+    level6Completed
   );
 
   return (
@@ -642,7 +660,8 @@ export function QuestMapBoard({
               level2Completed,
               level3Completed,
               level4Completed,
-              level5Completed
+              level5Completed,
+              level6Completed
             );
             const isSelected = level.number === selectedLevelNumber;
             const isFinale = level.number === TOTAL_LEVELS;
@@ -667,6 +686,16 @@ export function QuestMapBoard({
                     level4Completed
                   ) {
                     onPlayLevel5();
+                  }
+                  if (
+                    level.number === 6 &&
+                    level1Completed &&
+                    level2Completed &&
+                    level3Completed &&
+                    level4Completed &&
+                    level5Completed
+                  ) {
+                    onPlayLevel6();
                   }
                 }}
                 style={{
@@ -839,7 +868,8 @@ export function QuestMapBoard({
               level2Completed,
               level3Completed,
               level4Completed,
-              level5Completed
+              level5Completed,
+              level6Completed
             );
             const isSelected = level.number === selectedLevelNumber;
             const isFinale = level.number === TOTAL_LEVELS;
@@ -1034,6 +1064,26 @@ export function QuestMapBoard({
             <span className="inline-flex items-center gap-2 rounded-xl border border-slate-400/20 bg-slate-800/80 px-5 py-3 text-sm font-semibold text-slate-400">
               <Lock className="h-4 w-4" aria-hidden="true" />
               <span>Locked · Complete Level 4 first</span>
+            </span>
+          ) : selectedLevel.number === 6 &&
+            level1Completed &&
+            level2Completed &&
+            level3Completed &&
+            level4Completed &&
+            level5Completed ? (
+            <button
+              type="button"
+              onClick={onPlayLevel6}
+              className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-amber-500 px-6 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-amber-500/25 transition-all hover:-translate-y-0.5 hover:bg-amber-400 sm:w-auto"
+            >
+              <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+              <span>{level6Completed ? 'Replay Level 6' : 'Enter Level 6'}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : selectedLevel.number === 6 ? (
+            <span className="inline-flex items-center gap-2 rounded-xl border border-slate-400/20 bg-slate-800/80 px-5 py-3 text-sm font-semibold text-slate-400">
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              <span>Locked · Complete Level 5 first</span>
             </span>
           ) : selectedState === 'unlocked-next' ? (
             <span className="inline-flex items-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/15 px-5 py-3 text-sm font-semibold text-sky-200">
