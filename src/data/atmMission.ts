@@ -43,21 +43,9 @@ export const ATM_CHALLENGES: AtmChallenge[] = [
       'Use else to print "Invalid PIN"',
     ],
     concepts: ['Variables', 'scanf()', 'printf()', 'if-else'],
-    starterTip: 'Use == (double equals) for comparison inside if (...) — never single =!',
-    hint: 'Check: if (pin == correctPin) { printf("Access Granted"); } else { printf("Invalid PIN"); }',
-    starterCode: `#include <stdio.h>
-
-int main() {
-    int correctPin = 1234;
-    int pin;
-
-    printf("Enter your 4-digit PIN: ");
-    scanf("%d", &pin);
-
-    // Check whether pin matches correctPin using if-else:
-
-    return 0;
-}`,
+    starterTip: 'Use == (double equals) to compare numbers inside an if condition — never single =!',
+    hint: 'Start with #include <stdio.h> and int main(). Declare int correctPin = 1234; and int pin;, read pin using scanf("%d", &pin);, then use if (pin == correctPin) for "Access Granted" and else for "Invalid PIN".',
+    starterCode: '',
     solutionCode: `#include <stdio.h>
 
 int main() {
@@ -124,21 +112,9 @@ int main() {
       'Option 3: Read amount, subtract from balance (balance -= amount), and print new balance',
     ],
     concepts: ['Arithmetic (+, -, +=, -=)', 'switch-case / else-if', 'scanf()'],
-    starterTip: 'This menu runs once per execution — no loops required yet! Use switch (choice) or if / else if.',
-    hint: 'Inside case 2: read amount, do balance = balance + amount;, and printf("New Balance: %d", balance);. Do the same with - in case 3.',
-    starterCode: `#include <stdio.h>
-
-int main() {
-    int balance = 5000;
-    int choice, amount;
-
-    printf("1. Check Balance\\n2. Deposit\\n3. Withdraw\\n");
-    scanf("%d", &choice);
-
-    // Handle choice 1, 2, and 3 using switch or if-else-if:
-
-    return 0;
-}`,
+    starterTip: 'This menu runs once per execution — no loops needed yet! Use switch or if / else if to handle choices 1, 2, and 3.',
+    hint: 'Initialize int balance = 5000;, choice, and amount. Read choice with scanf("%d", &choice);. Use switch (choice) with case 1 (print balance), case 2 (read amount, add to balance, print), and case 3 (read amount, subtract from balance, print). Remember break; and return 0;.',
+    starterCode: '',
     solutionCode: `#include <stdio.h>
 
 int main() {
@@ -217,23 +193,9 @@ int main() {
       'Any other choice → print "Invalid Choice"',
     ],
     concepts: ['Nested if / switch', 'Validation Guards', 'Early return 0;', 'Level 1–6 Capstone'],
-    starterTip: 'Handle the wrong PIN first with if (pin != correctPin) { printf("Invalid PIN"); return 0; } — it keeps the rest of your code clean!',
-    hint: 'Use if (amount <= 0) for invalid deposit/withdraw, and else if (amount > balance) for "Insufficient Balance". Remember break; in every switch case.',
-    starterCode: `#include <stdio.h>
-
-int main() {
-    int balance = 5000;
-    int correctPin = 1234;
-    int pin, choice, amount;
-
-    scanf("%d", &pin);
-    // 1. Validate PIN first
-
-    scanf("%d", &choice);
-    // 2. Implement Check Balance, Deposit, Withdraw & validations:
-
-    return 0;
-}`,
+    starterTip: 'Verify the PIN first and stop early if it is wrong. Then read the menu choice and validate each amount before updating balance.',
+    hint: 'First read pin and stop early with return 0; if pin != correctPin. Next read choice and handle 1, 2, 3, and default ("Invalid Choice"). Inside deposit/withdraw, check amount <= 0 ("Invalid Amount") and amount > balance ("Insufficient Balance") before updating balance.',
+    starterCode: '',
     solutionCode: `#include <stdio.h>
 
 int main() {

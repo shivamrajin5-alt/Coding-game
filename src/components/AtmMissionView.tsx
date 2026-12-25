@@ -56,7 +56,7 @@ export function AtmMissionView({
     return firstUnsolved === -1 ? 0 : firstUnsolved;
   });
   const [drafts, setDrafts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(ATM_CHALLENGES.map((c) => [c.id, c.starterCode]))
+    Object.fromEntries(ATM_CHALLENGES.map((c) => [c.id, '']))
   );
   const [results, setResults] = useState<Record<string, AtmEvalResult>>({});
   const [selectedTestIds, setSelectedTestIds] = useState<Record<string, string>>({});
@@ -70,7 +70,7 @@ export function AtmMissionView({
   } | null>(null);
 
   const challenge = ATM_CHALLENGES[activeIndex];
-  const code = drafts[challenge.id] ?? challenge.starterCode;
+  const code = drafts[challenge.id] ?? '';
   const result = results[challenge.id];
   const completedIds = missionState.completedChallenges;
   const completedCount = ATM_CHALLENGES.filter((c) => completedIds.includes(c.id)).length;
@@ -154,7 +154,7 @@ export function AtmMissionView({
 
   function handleReset() {
     onSound('click');
-    setDrafts((prev) => ({ ...prev, [challenge.id]: challenge.starterCode }));
+    setDrafts((prev) => ({ ...prev, [challenge.id]: '' }));
     setResults((prev) => {
       const next = { ...prev };
       delete next[challenge.id];
@@ -171,11 +171,6 @@ export function AtmMissionView({
     if (onUnlockHint(challenge.id, challenge.title)) {
       setShowHint(true);
     }
-  }
-
-  function handleFillSolution() {
-    onSound('click');
-    setDrafts((prev) => ({ ...prev, [challenge.id]: challenge.solutionCode }));
   }
 
   return (
@@ -652,15 +647,8 @@ export function AtmMissionView({
             </div>
 
             {hintUnlocked && showHint && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">
-                <span>{challenge.hint}</span>
-                <button
-                  type="button"
-                  onClick={handleFillSolution}
-                  className="shrink-0 font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-200"
-                >
-                  Fill Solution
-                </button>
+              <div className="mt-4 rounded-lg border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-100">
+                <strong className="text-amber-300">Hint:</strong> {challenge.hint}
               </div>
             )}
           </div>
@@ -678,7 +666,7 @@ export function AtmMissionView({
                     className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
                   >
                     <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                    <span>Reset Code</span>
+                    <span>Clear Code</span>
                   </button>
                   <button
                     type="button"
@@ -707,11 +695,12 @@ export function AtmMissionView({
                 <textarea
                   id="atm-c-editor"
                   value={code}
+                  placeholder={`Write your complete C program from scratch...\n\nStuck? Click "Unlock Hint" above for guidance.`}
                   onChange={(e) =>
                     setDrafts((prev) => ({ ...prev, [challenge.id]: e.target.value }))
                   }
                   spellCheck={false}
-                  className="min-h-[320px] w-full flex-1 resize-y bg-transparent p-4 font-mono text-sm leading-6 text-sky-200 focus:outline-none"
+                  className="min-h-[320px] w-full flex-1 resize-y bg-transparent p-4 font-mono text-sm leading-6 text-sky-200 placeholder:text-slate-500 focus:outline-none"
                 />
               </div>
 
