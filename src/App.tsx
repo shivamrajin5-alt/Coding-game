@@ -36,7 +36,7 @@ import {
   LEVEL6_CONTENT,
   LEVEL6_STAGE_META,
 } from './data/level6';
-import { ATM_CHALLENGES, ATM_MISSION_META } from './data/atmMission';
+import { ATM_CHALLENGES, ATM_HINT_COST_COINS, ATM_MISSION_META } from './data/atmMission';
 import {
   DEFAULT_PROGRESS,
   HINT_COST_COINS,
@@ -1107,14 +1107,14 @@ export default function App() {
 
   function handleUnlockAtmHint(challengeId: string, challengeTitle: string): boolean {
     if (getAtmMissionState(progress).unlockedHints.includes(challengeId)) return true;
-    if (!canAffordCoins(progress, HINT_COST_COINS)) {
+    if (!canAffordCoins(progress, ATM_HINT_COST_COINS)) {
       triggerSound('wrong');
-      showToast(`Not enough coins! You need ${HINT_COST_COINS} coins for a hint.`);
+      showToast(`Not enough coins! You need ${ATM_HINT_COST_COINS} coins for a hint.`);
       return false;
     }
     triggerSound('correct');
-    setProgress((prev) => unlockAtmHint(spendCoins(prev, HINT_COST_COINS), challengeId));
-    showToast(`Spent ${HINT_COST_COINS} coins · Hint unlocked for ${challengeTitle}!`);
+    setProgress((prev) => unlockAtmHint(spendCoins(prev, ATM_HINT_COST_COINS), challengeId));
+    showToast(`Spent ${ATM_HINT_COST_COINS} coins · Hint unlocked for ${challengeTitle}!`);
     return true;
   }
 

@@ -17,9 +17,8 @@ import {
   Trophy,
   XCircle,
 } from 'lucide-react';
-import { ATM_CHALLENGES, ATM_MISSION_META } from '../data/atmMission';
+import { ATM_CHALLENGES, ATM_HINT_COST_COINS, ATM_MISSION_META } from '../data/atmMission';
 import { evaluateAtmChallenge } from '../game/cEvaluator';
-import { HINT_COST_COINS } from '../game/questLogic';
 import type { AtmEvalResult, SpecialMissionProgress } from '../types/quest';
 
 interface AtmMissionViewProps {
@@ -80,7 +79,7 @@ export function AtmMissionView({
   const progressPct = Math.round((completedCount / ATM_CHALLENGES.length) * 100);
   const isCurrentSolved = completedIds.includes(challenge.id);
   const hintUnlocked = missionState.unlockedHints.includes(challenge.id);
-  const canAffordHint = coins >= HINT_COST_COINS;
+  const canAffordHint = coins >= ATM_HINT_COST_COINS;
 
   const activeTestId =
     selectedTestIds[challenge.id] ??
@@ -172,6 +171,19 @@ export function AtmMissionView({
     if (onUnlockHint(challenge.id, challenge.title)) {
       setShowHint(true);
     }
+  }
+
+  function handleInsertHintLines() {
+    if (!challenge.hintCodeLines?.length) return;
+    onSound('click');
+    const snippet = challenge.hintCodeLines.join('\n');
+    const nextCode = code.trim() ? `${code.trimEnd()}\n${snippet}` : snippet;
+    handleCodeChange(nextCode);
+  }
+
+  function handleFillAnswer() {
+    onSound('click');
+    handleCodeChange(challenge.solutionCode);
   }
 
   return (
@@ -642,14 +654,41 @@ export function AtmMissionView({
                     ? showHint
                       ? 'Hide Hint'
                       : 'Show Hint'
-                    : `Unlock Hint (${HINT_COST_COINS} coins)`}
+                    : `Unlock Hint (${ATM_HINT_COST_COINS} coins)`}
                 </span>
               </button>
             </div>
 
             {hintUnlocked && showHint && (
-              <div className="mt-4 rounded-lg border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-100">
-                <strong className="text-amber-300">Hint:</strong> {challenge.hint}
+              <div className="mt-4 space-y-3 rounded-xl border border-amber-400/35 bg-amber-500/10 p-4 text-xs text-amber-100">
+                <p className="leading-relaxed">
+                  <strong className="text-amber-300">Hint:</strong> {challenge.hint}
+                </p>
+
+                {challenge.hintCodeLines && challenge.hintCodeLines.length > 0 && (
+                  <pre className="overflow-x-auto rounded-lg border border-amber-400/25 bg-[#080F20] px-3.5 py-2.5 font-mono text-xs leading-6 text-sky-200">
+                    <code>{challenge.hintCodeLines.join('\n')}</code>
+                  </pre>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {challenge.hintCodeLines && challenge.hintCodeLines.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleInsertHintLines}
+                      className="rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/25"
+                    >
+                      Insert 2 Lines
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleFillAnswer}
+                    className="rounded-lg border border-amber-400/45 bg-amber-400/15 px-3 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-400/25"
+                  >
+                    Fill Answer
+                  </button>
+                </div>
               </div>
             )}
           </div>

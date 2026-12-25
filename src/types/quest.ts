@@ -249,6 +249,7 @@ export interface AtmChallenge {
   concepts: string[];
   starterTip: string;
   hint: string;
+  hintCodeLines?: string[];
   starterCode: string;
   solutionCode: string;
   requiredSyntax?: {

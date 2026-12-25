@@ -1,5 +1,7 @@
 import type { AtmChallenge } from '../types/quest';
 
+export const ATM_HINT_COST_COINS = 100;
+
 export const ATM_MISSION_META = {
   id: 'atm-simulator' as const,
   badgeId: 'atm_master',
@@ -45,6 +47,10 @@ export const ATM_CHALLENGES: AtmChallenge[] = [
     concepts: ['Variables', 'scanf()', 'printf()', 'if-else'],
     starterTip: 'Use == (or != with an early return 0;) so you can easily add the ATM menu right below it in Step 2!',
     hint: 'Start with #include <stdio.h> and int main(). Declare int correctPin = 1234; and int pin;, read pin with scanf("%d", &pin);. If pin != correctPin, print "Invalid PIN" and return 0; otherwise print "Access Granted".',
+    hintCodeLines: [
+      'if (pin != correctPin) { printf("Invalid PIN"); return 0; }',
+      'printf("Access Granted\\n");',
+    ],
     starterCode: '',
     solutionCode: `#include <stdio.h>
 
@@ -115,6 +121,10 @@ int main() {
     concepts: ['Arithmetic (+, -, +=, -=)', 'switch-case / else-if', 'Single-Run Menu'],
     starterTip: 'Do NOT delete your Step 1 code — just keep building right after the PIN check! No loops needed yet.',
     hint: 'Add int balance = 5000;, choice, and amount. After checking pin != correctPin (and returning 0 if wrong), read choice with scanf("%d", &choice);. Use switch (choice) with case 1 (print balance), case 2 (read amount, add, print), and case 3 (read amount, subtract, print).',
+    hintCodeLines: [
+      'int balance = 5000, choice, amount; scanf("%d", &choice);',
+      'if (choice == 1) printf("Balance: %d", balance);',
+    ],
     starterCode: '',
     solutionCode: `#include <stdio.h>
 
@@ -210,6 +220,10 @@ int main() {
     concepts: ['Nested if / switch', 'Validation Guards', 'Early return 0;', 'Complete ATM App'],
     starterTip: 'Just add if / else if guards inside your existing deposit, withdraw, and default blocks — no rewriting needed!',
     hint: 'Inside case 2 check if (amount <= 0) for "Invalid Amount" before updating balance. Inside case 3 check amount <= 0 first, then else if (amount > balance) for "Insufficient Balance". Add default: printf("Invalid Choice");.',
+    hintCodeLines: [
+      'if (amount <= 0) printf("Invalid Amount");',
+      'else if (amount > balance) printf("Insufficient Balance");',
+    ],
     starterCode: '',
     solutionCode: `#include <stdio.h>
 

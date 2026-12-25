@@ -89,7 +89,7 @@ import {
   LEVEL6_MCQS,
   LEVEL6_SWITCH_ASSEMBLY_LINES,
 } from '../data/level6';
-import { ATM_CHALLENGES, ATM_MISSION_META } from '../data/atmMission';
+import { ATM_CHALLENGES, ATM_HINT_COST_COINS, ATM_MISSION_META } from '../data/atmMission';
 
 test('cEvaluator accepts valid Hello C solution', () => {
   const challenge = LEVEL1_CODING_CHALLENGES[0];
@@ -789,8 +789,10 @@ test('ATM Simulator Special Mission evaluates all 3 challenges and rejects start
     ]
   );
 
+  assert.equal(ATM_HINT_COST_COINS, 100);
   for (const ch of ATM_CHALLENGES) {
     assert.equal(ch.starterCode, '', `Expected ${ch.id} starterCode to be empty`);
+    assert.equal(ch.hintCodeLines?.length, 2, `Expected ${ch.id} to provide exactly 2 hint code lines`);
     const pass = evaluateAtmChallenge(ch.solutionCode, ch);
     assert.equal(
       pass.success,
