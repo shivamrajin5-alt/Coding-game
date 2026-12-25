@@ -17,8 +17,10 @@ import {
   getLevel4State,
   getLevel5State,
   getLevel6State,
+  getAtmMissionState,
   getPlayerCoins,
   getPlayerRank,
+  isAtmMissionUnlocked,
 } from '../game/questLogic';
 import type { PlayerProgress } from '../types/quest';
 
@@ -39,6 +41,8 @@ export function ProfileView({ progress, onUpdateName }: ProfileViewProps) {
   const l4 = getLevel4State(progress);
   const l5 = getLevel5State(progress);
   const l6 = getLevel6State(progress);
+  const atm = getAtmMissionState(progress);
+  const atmUnlocked = isAtmMissionUnlocked(progress);
   const watchPct = progress.videoWatched
     ? 100
     : computeWatchPercent(progress.videoMaxWatchedSec, LEVEL1_VIDEO_DURATION_SEC);
@@ -331,6 +335,45 @@ export function ProfileView({ progress, onUpdateName }: ProfileViewProps) {
               <dt className="text-xs text-slate-400">Coding Labs</dt>
               <dd className="font-mono mt-1 font-semibold tabular-nums text-amber-300">
                 {l6.solvedChallenges.length}/3
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="rounded-2xl border border-sky-400/30 bg-gradient-to-br from-[#13244D] to-[#0E1832] p-5 md:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-base font-bold text-white">
+              Special Mission: ATM Simulator (Bridge L6 → L7)
+            </h3>
+            <span
+              className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                atm.missionCompleted
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : atmUnlocked
+                    ? 'bg-sky-500/20 text-sky-200'
+                    : 'bg-slate-700/60 text-slate-400'
+              }`}
+            >
+              {atm.missionCompleted ? 'Completed' : atmUnlocked ? 'Unlocked' : 'Locked'}
+            </span>
+          </div>
+          <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
+            <div>
+              <dt className="text-xs text-slate-400">Challenges</dt>
+              <dd className="font-mono mt-1 font-semibold tabular-nums text-sky-300">
+                {atm.completedChallenges.length}/3
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-400">Badge</dt>
+              <dd className="mt-1 font-semibold text-amber-300">
+                {atm.missionCompleted ? 'ATM Master' : 'Locked'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-400">Reward Pool</dt>
+              <dd className="font-mono mt-1 font-semibold tabular-nums text-emerald-300">
+                150 XP
               </dd>
             </div>
           </dl>

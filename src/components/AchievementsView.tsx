@@ -23,7 +23,7 @@ export function AchievementsView({
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-400/15 pb-5">
         <div>
           <p className="text-xs font-medium text-amber-300">
-            Level 1–6 Trophies · {progress.unlockedBadges.length}/{ALL_BADGES.length} unlocked
+            Level 1–6 &amp; Special Mission Trophies · {progress.unlockedBadges.length}/{ALL_BADGES.length} unlocked
           </p>
           <h1 className="font-display mt-2 text-3xl font-bold text-white">
             Badges & Player Progress

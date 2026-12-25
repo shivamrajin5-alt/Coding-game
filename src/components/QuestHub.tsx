@@ -4,11 +4,14 @@ import {
   CheckCircle2,
   Coins,
   Flame,
+  Landmark,
   Lock,
   MapPin,
   MonitorPlay,
+  Sparkles,
   Star,
 } from 'lucide-react';
+import { ATM_MISSION_META } from '../data/atmMission';
 import { STAGE_META } from '../data/level1';
 import { LEVEL2_STAGE_META } from '../data/level2';
 import { LEVEL3_STAGE_META } from '../data/level3';
@@ -22,8 +25,10 @@ import {
   getLevel4State,
   getLevel5State,
   getLevel6State,
+  getAtmMissionState,
   getPlayerCoins,
   getPlayerRank,
+  isAtmMissionUnlocked,
   isLevel2Unlocked,
   isLevel3Unlocked,
   isLevel4Completed,
@@ -44,6 +49,7 @@ interface QuestHubProps {
   onEnterLevel4: (stage?: StageId) => void;
   onEnterLevel5: (stage?: StageId) => void;
   onEnterLevel6: (stage?: StageId) => void;
+  onEnterAtmMission: () => void;
   onOpenMap: () => void;
 }
 
@@ -55,6 +61,7 @@ export function QuestHub({
   onEnterLevel4,
   onEnterLevel5,
   onEnterLevel6,
+  onEnterAtmMission,
   onOpenMap,
 }: QuestHubProps) {
   const rank = getPlayerRank(progress.xp);
@@ -65,6 +72,8 @@ export function QuestHub({
   const l4 = getLevel4State(progress);
   const l5 = getLevel5State(progress);
   const l6 = getLevel6State(progress);
+  const atm = getAtmMissionState(progress);
+  const atmUnlocked = isAtmMissionUnlocked(progress);
   const level2Done = isLevel3Unlocked(progress);
   const level3Done = isLevel4Unlocked(progress);
   const level4Done = isLevel5Unlocked(progress);
@@ -586,6 +595,78 @@ export function QuestHub({
             );
           })}
         </div>
+      </section>
+
+      {/* Special Mission Bridge Card (Level 6 -> Level 7) */}
+      <section
+        aria-label="Special Mission: ATM Simulator"
+        className={`flex flex-col gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between ${
+          atmUnlocked
+            ? 'border-sky-400/45 bg-gradient-to-r from-[#142758] via-[#131C42] to-[#0D1732] shadow-[0_14px_38px_-20px_rgba(56,189,248,0.45)]'
+            : 'border-indigo-300/18 bg-[#0E162B]/90'
+        }`}
+      >
+        <div className="flex items-start gap-4">
+          <div
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${
+              atm.missionCompleted
+                ? 'border-emerald-400/45 bg-emerald-500/20 text-emerald-300'
+                : atmUnlocked
+                  ? 'border-sky-400/45 bg-gradient-to-br from-sky-500/25 to-violet-500/25 text-sky-300'
+                  : 'border-slate-500/30 bg-slate-800/70 text-slate-400'
+            }`}
+          >
+            <Landmark className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1 font-bold uppercase tracking-wide text-violet-300">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                Special Mission · Bridge L6 → L7
+              </span>
+              <span className="font-mono tabular-nums text-emerald-300">
+                +{ATM_MISSION_META.totalXp} XP
+              </span>
+              {atm.missionCompleted && (
+                <span className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                  ATM Master
+                </span>
+              )}
+            </div>
+            <h2 className="font-display mt-1 text-base font-bold text-white sm:text-lg">
+              {ATM_MISSION_META.title}
+            </h2>
+            <p className="mt-0.5 max-w-xl text-xs leading-relaxed text-slate-400">
+              {atmUnlocked
+                ? `Help Ashish build a working single-run ATM in C (${atm.completedChallenges.length}/3 challenges done).`
+                : 'Complete Level 6 (Decision Making) and defeat The Decision Judge boss to unlock this bridge mission.'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={!atmUnlocked}
+          onClick={onEnterAtmMission}
+          className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 py-3 text-sm font-bold transition-all ${
+            atmUnlocked
+              ? 'bg-gradient-to-r from-sky-500 to-violet-500 text-white shadow-lg shadow-sky-500/25 hover:-translate-y-0.5 hover:brightness-110'
+              : 'cursor-not-allowed border border-slate-500/25 bg-slate-800/70 text-slate-400'
+          }`}
+        >
+          {!atmUnlocked && <Lock className="h-4 w-4" aria-hidden="true" />}
+          <span>
+            {atm.missionCompleted
+              ? 'Replay ATM Mission'
+              : atmUnlocked
+                ? atm.completedChallenges.length > 0
+                  ? 'Continue Mission'
+                  : 'Start Mission'
+                : 'Locked (L6 Boss)'}
+          </span>
+          {atmUnlocked && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+        </button>
       </section>
     </div>
   );

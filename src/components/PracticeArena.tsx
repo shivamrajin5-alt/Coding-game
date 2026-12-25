@@ -3,10 +3,13 @@ import {
   ArrowRight,
   Code2,
   HelpCircle,
+  Landmark,
   Lock,
   Puzzle,
+  Sparkles,
   Swords,
 } from 'lucide-react';
+import { ATM_MISSION_META } from '../data/atmMission';
 import { LEVEL1_CODING_CHALLENGES } from '../data/level1';
 import { LEVEL2_CODING_CHALLENGES, LEVEL2_MCQS } from '../data/level2';
 import { LEVEL3_CODING_CHALLENGES, LEVEL3_MCQS } from '../data/level3';
@@ -19,6 +22,8 @@ import {
   getLevel4State,
   getLevel5State,
   getLevel6State,
+  getAtmMissionState,
+  isAtmMissionUnlocked,
   isLevel2Unlocked,
   isLevel3Unlocked,
   isLevel4Unlocked,
@@ -31,14 +36,17 @@ import type { LevelId, PlayerProgress, StageId } from '../types/quest';
 interface PracticeArenaProps {
   progress: PlayerProgress;
   onLaunchStage: (level: LevelId, stage: StageId) => void;
+  onLaunchAtmMission: () => void;
 }
 
-export function PracticeArena({ progress, onLaunchStage }: PracticeArenaProps) {
+export function PracticeArena({ progress, onLaunchStage, onLaunchAtmMission }: PracticeArenaProps) {
   const level2Unlocked = isLevel2Unlocked(progress);
   const level3Unlocked = isLevel3Unlocked(progress);
   const level4Unlocked = isLevel4Unlocked(progress);
   const level5Unlocked = isLevel5Unlocked(progress);
   const level6Unlocked = isLevel6Unlocked(progress);
+  const atmUnlocked = isAtmMissionUnlocked(progress);
+  const atmState = getAtmMissionState(progress);
   const [selectedLevel, setSelectedLevel] = useState<LevelId>(
     level6Unlocked
       ? 6
@@ -586,6 +594,50 @@ export function PracticeArena({ progress, onLaunchStage }: PracticeArenaProps) {
             </article>
           );
         })}
+      </div>
+
+      {/* Special Mission Bridge Banner */}
+      <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-sky-400/35 bg-gradient-to-r from-[#132554] via-[#121D42] to-[#0D1732] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-400/40 bg-sky-500/15 text-sky-300">
+            <Landmark className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-violet-300">
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              Special Mission · Bridge L6 → L7
+            </p>
+            <h2 className="font-display mt-0.5 text-lg font-bold text-white">
+              {ATM_MISSION_META.title}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-400">
+              {atmUnlocked
+                ? `3 real-world C coding challenges (${atmState.completedChallenges.length}/3 completed · +${ATM_MISSION_META.totalXp} XP).`
+                : 'Complete Level 6 and defeat The Decision Judge boss to unlock.'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={!atmUnlocked}
+          onClick={onLaunchAtmMission}
+          className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
+            atmUnlocked
+              ? 'bg-gradient-to-r from-sky-500 to-violet-500 text-white hover:brightness-110'
+              : 'cursor-not-allowed border border-slate-500/25 bg-slate-800/70 text-slate-400'
+          }`}
+        >
+          {!atmUnlocked && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+          <span>
+            {atmState.missionCompleted
+              ? 'Replay Mission'
+              : atmUnlocked
+                ? 'Launch ATM Mission'
+                : 'Locked (L6)'}
+          </span>
+          {atmUnlocked && <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
+        </button>
       </div>
     </section>
   );

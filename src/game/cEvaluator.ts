@@ -1053,3 +1053,209 @@ export function evaluateCCode(code: string, challenge: CodingChallenge): EvalRes
       : errors[0] ?? 'Please review your code and try running again.',
   };
 }
+
+export function evaluateAtmChallenge(
+  code: string,
+  challenge: import('../types/quest').AtmChallenge
+): import('../types/quest').AtmEvalResult {
+  const cleaned = stripComments(code).trim();
+  const syntaxErrors: string[] = [];
+
+  const hasInclude = /#\s*include\s*<\s*stdio\.h\s*>/.test(cleaned);
+  const hasMain = /\bint\s+main\s*\(\s*(?:void)?\s*\)/.test(cleaned);
+  const bracesBalanced =
+    countBalanced(cleaned, '{', '}') === 0 && cleaned.includes('{') && cleaned.includes('}');
+  const parensBalanced = countBalanced(cleaned, '(', ')') === 0;
+  const hasReturnZero = /\breturn\s+0\s*;/.test(cleaned);
+  const hasPrintfCall = /\bprintf\s*\(/.test(cleaned);
+  const hasScanfCall = /\bscanf\s*\(/.test(cleaned);
+  const hasBranch = /\bif\s*\(/.test(cleaned) || /\bswitch\s*\(/.test(cleaned);
+  const hasArithmetic = /(\+=|-=|\+|-)/.test(cleaned);
+  const usesLoops = /\b(for|while)\s*\(/.test(cleaned) || /\bdo\s*\{/.test(cleaned);
+
+  if (!hasInclude) {
+    syntaxErrors.push('Missing header file: Add #include <stdio.h> at the top of your program.');
+  }
+  if (!hasMain) {
+    syntaxErrors.push('Missing entry point: int main() { ... } is required.');
+  }
+  if (!bracesBalanced) {
+    syntaxErrors.push('Curly braces { and } are not balanced — close every block you open.');
+  }
+  if (!parensBalanced) {
+    syntaxErrors.push('Check your round parentheses ( and ).');
+  }
+  if (!hasPrintfCall) {
+    syntaxErrors.push('Use printf("..."); to display ATM prompts and results.');
+  }
+  if (hasPrintfCall && !/\bprintf\s*\([\s\S]*?\)\s*;/.test(cleaned)) {
+    syntaxErrors.push('Missing semicolon ; at the end of a printf(...) statement.');
+  }
+  if (!hasReturnZero) {
+    syntaxErrors.push('Add return 0; at the end of main().');
+  }
+  if (challenge.requiredSyntax?.requireScanf && !hasScanfCall) {
+    syntaxErrors.push('Use scanf(...) with & to read user input from the ATM keypad.');
+  }
+  if (challenge.requiredSyntax?.requireBranch && !hasBranch) {
+    syntaxErrors.push('Use decision making (if / else-if / else or switch-case) for ATM logic.');
+  }
+  if (challenge.requiredSyntax?.requireArithmetic && !hasArithmetic) {
+    syntaxErrors.push('Use arithmetic operators (+, -, +=, or -=) to update the balance.');
+  }
+  if (usesLoops) {
+    syntaxErrors.push(
+      'This mission uses Level 1–6 concepts only — please remove loops (for/while/do-while).'
+    );
+  }
+
+  const canRun = hasMain && bracesBalanced && parensBalanced && hasPrintfCall;
+
+  // Validate scanf syntax errors using the first test case once
+  const probeErrors: string[] = [];
+  if (canRun) {
+    executeMainStatements(cleaned, probeErrors, challenge.testCases[0]?.inputs ?? []);
+    const uniqueProbeErrors = [...new Set(probeErrors)];
+    for (const err of uniqueProbeErrors) {
+      if (!syntaxErrors.includes(err)) {
+        syntaxErrors.push(err);
+      }
+    }
+  }
+
+  const balanceReq = challenge.requiredSyntax?.requireBalanceInit;
+  let hasBalanceInit = true;
+  if (balanceReq !== undefined) {
+    const balanceDeclRe = new RegExp(`\\b(?:int|float|double)\\s+[^;]*\\bbalance\\s*=\\s*${balanceReq}\\b`);
+    hasBalanceInit = balanceDeclRe.test(cleaned);
+    if (!hasBalanceInit) {
+      syntaxErrors.push(`Initialize your starting balance with: int balance = ${balanceReq};`);
+    }
+  }
+
+  const testResults: import('../types/quest').AtmTestCaseResult[] = challenge.testCases.map((tc) => {
+    if (!canRun) {
+      return {
+        id: tc.id,
+        label: tc.label,
+        inputs: tc.inputs,
+        expectedDescription: tc.expectedDescription,
+        stdout: '',
+        passed: false,
+        reason: 'Fix syntax errors first before test cases can run.',
+      };
+    }
+    const runErrors: string[] = [];
+    const exec = executeMainStatements(cleaned, runErrors, tc.inputs);
+    const out = normalizeOutput(exec.stdout);
+    const outLower = out.toLowerCase();
+
+    if (runErrors.length > 0) {
+      return {
+        id: tc.id,
+        label: tc.label,
+        inputs: tc.inputs,
+        expectedDescription: tc.expectedDescription,
+        stdout: out,
+        passed: false,
+        reason: runErrors[0],
+      };
+    }
+
+    const missingGroup = tc.expectedAnyGroups.find(
+      (group) => !group.some((token) => outLower.includes(token.toLowerCase()))
+    );
+    if (missingGroup) {
+      return {
+        id: tc.id,
+        label: tc.label,
+        inputs: tc.inputs,
+        expectedDescription: tc.expectedDescription,
+        stdout: out,
+        passed: false,
+        reason: `Expected output to include ${missingGroup.map((t) => `"${t}"`).join(' or ')}.`,
+      };
+    }
+
+    const badToken = (tc.forbiddenSubstrings ?? []).find((token) =>
+      outLower.includes(token.toLowerCase())
+    );
+    if (badToken) {
+      return {
+        id: tc.id,
+        label: tc.label,
+        inputs: tc.inputs,
+        expectedDescription: tc.expectedDescription,
+        stdout: out,
+        passed: false,
+        reason: `Output should not contain "${badToken}" for this input.`,
+      };
+    }
+
+    return {
+      id: tc.id,
+      label: tc.label,
+      inputs: tc.inputs,
+      expectedDescription: tc.expectedDescription,
+      stdout: out,
+      passed: true,
+    };
+  });
+
+  const passedCount = testResults.filter((r) => r.passed).length;
+  const totalCount = testResults.length;
+
+  const checklist: import('../types/quest').AtmEvalResult['checklist'] = [
+    { label: '#include <stdio.h>', passed: hasInclude },
+    { label: 'int main() { } & return 0;', passed: hasMain && bracesBalanced && hasReturnZero },
+    { label: 'printf(...) + ;', passed: hasPrintfCall && !syntaxErrors.some((e) => e.includes('semicolon')) },
+  ];
+  if (challenge.requiredSyntax?.requireScanf) {
+    checklist.push({
+      label: 'scanf(...) with & operator',
+      passed:
+        hasScanfCall &&
+        !syntaxErrors.some(
+          (e) => e.includes('scanf') || e.includes('address operator') || e.includes('Use "%')
+        ),
+    });
+  }
+  if (challenge.requiredSyntax?.requireBranch) {
+    checklist.push({
+      label: 'Decision making (if / switch)',
+      passed: hasBranch,
+    });
+  }
+  if (challenge.requiredSyntax?.requireArithmetic) {
+    checklist.push({
+      label: 'Arithmetic update (+, -, +=, -=)',
+      passed: hasArithmetic,
+    });
+  }
+  if (balanceReq !== undefined) {
+    checklist.push({
+      label: `int balance = ${balanceReq};`,
+      passed: hasBalanceInit,
+    });
+  }
+  checklist.push({
+    label: `All ${totalCount} ATM test cases pass`,
+    passed: passedCount === totalCount,
+  });
+
+  const success = syntaxErrors.length === 0 && passedCount === totalCount;
+
+  return {
+    success,
+    errors: syntaxErrors,
+    checklist,
+    testResults,
+    passedCount,
+    totalCount,
+    feedback: success
+      ? `All ${totalCount}/${totalCount} ATM test cases passed! Your banking logic works cleanly.`
+      : syntaxErrors[0] ??
+        `${passedCount}/${totalCount} test cases passed. Check the failing case below and refine your logic!`,
+  };
+}
+

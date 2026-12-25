@@ -1,4 +1,9 @@
-import type { LevelProgressState, PlayerProgress, StageId } from '../types/quest';
+import type {
+  LevelProgressState,
+  PlayerProgress,
+  SpecialMissionProgress,
+  StageId,
+} from '../types/quest';
 
 export const STORAGE_KEY = 'c_quest_progress_v1';
 
@@ -38,7 +43,29 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
   level4: { ...DEFAULT_LEVEL_STATE },
   level5: { ...DEFAULT_LEVEL_STATE },
   level6: { ...DEFAULT_LEVEL_STATE },
+  atmMission: {
+    completedChallenges: [],
+    missionCompleted: false,
+    unlockedHints: [],
+  },
 };
+
+export const DEFAULT_ATM_MISSION_STATE: SpecialMissionProgress = {
+  completedChallenges: [],
+  missionCompleted: false,
+  unlockedHints: [],
+};
+
+export function getAtmMissionState(progress: PlayerProgress): SpecialMissionProgress {
+  const raw = progress.atmMission;
+  if (!raw) return { ...DEFAULT_ATM_MISSION_STATE };
+  return {
+    completedChallenges: Array.isArray(raw.completedChallenges) ? raw.completedChallenges : [],
+    missionCompleted: Boolean(raw.missionCompleted),
+    unlockedHints: Array.isArray(raw.unlockedHints) ? raw.unlockedHints : [],
+    completedAt: typeof raw.completedAt === 'string' ? raw.completedAt : undefined,
+  };
+}
 
 function sanitizeLevelState(raw: LevelProgressState | undefined): LevelProgressState {
   if (!raw) return { ...DEFAULT_LEVEL_STATE };
@@ -345,6 +372,69 @@ export function isLevel6Completed(progress: PlayerProgress): boolean {
   return Boolean(l6.bossDefeated || l6.completedStages.includes(5));
 }
 
+export function isAtmMissionUnlocked(progress: PlayerProgress): boolean {
+  return isLevel6Unlocked(progress) && isLevel6Completed(progress);
+}
+
+export function isAtmMissionCompleted(progress: PlayerProgress): boolean {
+  return getAtmMissionState(progress).missionCompleted;
+}
+
+export function markAtmChallengeCompleted(
+  progress: PlayerProgress,
+  challengeId: string,
+  xpReward: number,
+  totalChallenges: number,
+  badgeId = 'atm_master'
+): { progress: PlayerProgress; newlyEarnedXp: number; missionJustCompleted: boolean } {
+  const current = getAtmMissionState(progress);
+  if (current.completedChallenges.includes(challengeId)) {
+    return { progress, newlyEarnedXp: 0, missionJustCompleted: false };
+  }
+  const nextCompleted = [...current.completedChallenges, challengeId];
+  const allDone = nextCompleted.length >= totalChallenges;
+  const missionJustCompleted = allDone && !current.missionCompleted;
+  const unlockedBadges =
+    allDone && !progress.unlockedBadges.includes(badgeId)
+      ? [...progress.unlockedBadges, badgeId]
+      : progress.unlockedBadges;
+
+  return {
+    progress: {
+      ...progress,
+      xp: progress.xp + xpReward,
+      streak: missionJustCompleted ? progress.streak + 1 : progress.streak,
+      unlockedBadges,
+      atmMission: {
+        ...current,
+        completedChallenges: nextCompleted,
+        missionCompleted: allDone,
+        completedAt: missionJustCompleted
+          ? new Date().toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            })
+          : current.completedAt,
+      },
+    },
+    newlyEarnedXp: xpReward,
+    missionJustCompleted,
+  };
+}
+
+export function unlockAtmHint(progress: PlayerProgress, challengeId: string): PlayerProgress {
+  const current = getAtmMissionState(progress);
+  if (current.unlockedHints.includes(challengeId)) return progress;
+  return {
+    ...progress,
+    atmMission: {
+      ...current,
+      unlockedHints: [...current.unlockedHints, challengeId],
+    },
+  };
+}
+
 export function getNextStage(current: StageId): StageId {
   if (current >= 5) return 5;
   return (current + 1) as StageId;
@@ -516,6 +606,7 @@ export function loadProgress(): PlayerProgress {
       level4: getLevel4State({ ...DEFAULT_PROGRESS, ...parsed }),
       level5: getLevel5State({ ...DEFAULT_PROGRESS, ...parsed }),
       level6: getLevel6State({ ...DEFAULT_PROGRESS, ...parsed }),
+      atmMission: getAtmMissionState({ ...DEFAULT_PROGRESS, ...parsed }),
     };
   } catch {
     return DEFAULT_PROGRESS;

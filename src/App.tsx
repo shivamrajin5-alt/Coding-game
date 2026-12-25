@@ -36,17 +36,22 @@ import {
   LEVEL6_CONTENT,
   LEVEL6_STAGE_META,
 } from './data/level6';
+import { ATM_CHALLENGES, ATM_MISSION_META } from './data/atmMission';
 import {
   DEFAULT_PROGRESS,
+  HINT_COST_COINS,
   canAffordCoins,
   computeBossRewardXp,
   didRankUp,
+  getAtmMissionState,
   getLevel2State,
   getLevel3State,
   getLevel4State,
   getLevel5State,
   getLevel6State,
   getPlayerCoins,
+  isAtmMissionCompleted,
+  isAtmMissionUnlocked,
   isLevel2Unlocked,
   isLevel3Completed,
   isLevel3Unlocked,
@@ -58,6 +63,7 @@ import {
   isLevel6Unlocked,
   isStageUnlocked,
   loadProgress,
+  markAtmChallengeCompleted,
   markLevel2StageCompleted,
   markLevel3StageCompleted,
   markLevel4StageCompleted,
@@ -66,6 +72,7 @@ import {
   markStageCompleted,
   saveProgress,
   spendCoins,
+  unlockAtmHint,
 } from './game/questLogic';
 import type { AppView, LevelProgressState, PlayerProgress, StageId } from './types/quest';
 import { playSound } from './utils/sound';
@@ -78,6 +85,7 @@ import { AchievementsView } from './components/AchievementsView';
 import { ProfileView } from './components/ProfileView';
 import { SettingsView } from './components/SettingsView';
 import { Level1Arena } from './components/Level1Arena';
+import { AtmMissionView } from './components/AtmMissionView';
 import { AiMentorDrawer } from './components/AiMentorDrawer';
 
 export default function App() {
@@ -86,6 +94,9 @@ export default function App() {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const saved = loadProgress();
+      if (params.get('autostart') === 'atm') {
+        return isAtmMissionUnlocked(saved) ? 'special-atm' : 'hub';
+      }
       if (params.get('autostart') === '6') {
         return isLevel6Unlocked(saved) ? 'level6' : 'hub';
       }
@@ -161,7 +172,8 @@ export default function App() {
       activeView === 'level3' ||
       activeView === 'level4' ||
       activeView === 'level5' ||
-      activeView === 'level6'
+      activeView === 'level6' ||
+      activeView === 'special-atm'
         ? 'playing'
         : 'title';
   }, [activeView]);
@@ -182,6 +194,7 @@ export default function App() {
   const l4State = getLevel4State(progress);
   const l5State = getLevel5State(progress);
   const l6State = getLevel6State(progress);
+  const atmState = getAtmMissionState(progress);
   const level2Unlocked = isLevel2Unlocked(progress);
   const level3Unlocked = isLevel3Unlocked(progress);
   const level3Completed = isLevel3Completed(progress);
@@ -191,6 +204,8 @@ export default function App() {
   const level5Completed = isLevel5Completed(progress);
   const level6Unlocked = isLevel6Unlocked(progress);
   const level6Completed = isLevel6Completed(progress);
+  const atmUnlocked = isAtmMissionUnlocked(progress);
+  const atmCompleted = isAtmMissionCompleted(progress);
 
   // Level 1 Navigation & Handlers
   function handleEnterLevel1(stage?: StageId) {
@@ -1043,6 +1058,65 @@ export default function App() {
     showToast(`Level 6 conquered! +${bossXp} XP & "Level 6 Champion" badge unlocked.`);
   }
 
+  // Special Mission: ATM Simulator (Bridge L6 -> L7)
+  function handleEnterAtmMission() {
+    if (!isAtmMissionUnlocked(progress)) {
+      triggerSound('wrong');
+      showToast('Complete Level 6 & defeat The Decision Judge boss to unlock the ATM Simulator!');
+      return;
+    }
+    triggerSound('click');
+    setActiveView('special-atm');
+  }
+
+  function handleSolveAtmChallenge(
+    challengeId: string,
+    xp: number
+  ): { newlyEarnedXp: number; missionJustCompleted: boolean } {
+    const preview = markAtmChallengeCompleted(
+      progress,
+      challengeId,
+      xp,
+      ATM_CHALLENGES.length,
+      ATM_MISSION_META.badgeId
+    );
+    if (preview.newlyEarnedXp > 0) {
+      setProgress((prev) =>
+        markAtmChallengeCompleted(
+          prev,
+          challengeId,
+          xp,
+          ATM_CHALLENGES.length,
+          ATM_MISSION_META.badgeId
+        ).progress
+      );
+      if (preview.missionJustCompleted) {
+        showToast(
+          `ATM Simulator complete! +${xp} XP & "${ATM_MISSION_META.badgeTitle}" badge unlocked.`
+        );
+      } else {
+        showToast(`ATM Challenge solved! +${xp} XP earned.`);
+      }
+    }
+    return {
+      newlyEarnedXp: preview.newlyEarnedXp,
+      missionJustCompleted: preview.missionJustCompleted,
+    };
+  }
+
+  function handleUnlockAtmHint(challengeId: string, challengeTitle: string): boolean {
+    if (getAtmMissionState(progress).unlockedHints.includes(challengeId)) return true;
+    if (!canAffordCoins(progress, HINT_COST_COINS)) {
+      triggerSound('wrong');
+      showToast(`Not enough coins! You need ${HINT_COST_COINS} coins for a hint.`);
+      return false;
+    }
+    triggerSound('correct');
+    setProgress((prev) => unlockAtmHint(spendCoins(prev, HINT_COST_COINS), challengeId));
+    showToast(`Spent ${HINT_COST_COINS} coins · Hint unlocked for ${challengeTitle}!`);
+    return true;
+  }
+
   function handleResetProgress() {
     setProgress(DEFAULT_PROGRESS);
     setActiveStage(1);
@@ -1110,19 +1184,21 @@ export default function App() {
               ? LEVEL2_STAGE_META.find((s) => s.id === activeL2Stage)
               : STAGE_META.find((s) => s.id === activeStage);
   const stageContext =
-    activeView === 'level6' && activeStageMeta
-      ? `Level 6: Decision Making — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
-      : activeView === 'level5' && activeStageMeta
-        ? `Level 5: Operators & Expressions — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
-        : activeView === 'level4' && activeStageMeta
-          ? `Level 4: Input & Output — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
-          : activeView === 'level3' && activeStageMeta
-            ? `Level 3: C Tokens & Syntax — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
-            : activeView === 'level2' && activeStageMeta
-              ? `Level 2: Variables & Data Types — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
-              : activeView === 'level1' && activeStageMeta
-                ? `Level 1: History of C — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
-                : 'CodeVerse Dashboard — Levels 1–6';
+    activeView === 'special-atm'
+      ? `Special Mission: ${ATM_MISSION_META.title} (Bridge Level 6 → Level 7; Level 1–6 C concepts only, no loops/arrays/functions/pointers)`
+      : activeView === 'level6' && activeStageMeta
+        ? `Level 6: Decision Making — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
+        : activeView === 'level5' && activeStageMeta
+          ? `Level 5: Operators & Expressions — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
+          : activeView === 'level4' && activeStageMeta
+            ? `Level 4: Input & Output — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
+            : activeView === 'level3' && activeStageMeta
+              ? `Level 3: C Tokens & Syntax — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
+              : activeView === 'level2' && activeStageMeta
+                ? `Level 2: Variables & Data Types — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
+                : activeView === 'level1' && activeStageMeta
+                  ? `Level 1: History of C — Stage ${activeStageMeta.id}: ${activeStageMeta.title}`
+                  : 'CodeVerse Dashboard — Levels 1–6 & ATM Simulator Special Mission';
 
   return (
     <div className="min-h-screen text-slate-100">
@@ -1157,6 +1233,7 @@ export default function App() {
               onEnterLevel4={handleEnterLevel4}
               onEnterLevel5={handleEnterLevel5}
               onEnterLevel6={handleEnterLevel6}
+              onEnterAtmMission={handleEnterAtmMission}
               onOpenMap={() => {
                 triggerSound('click');
                 setActiveView('map');
@@ -1173,6 +1250,8 @@ export default function App() {
                 level4Completed={level4Completed}
                 level5Completed={level5Completed}
                 level6Completed={level6Completed}
+                atmCompleted={atmCompleted}
+                atmChallengesSolved={atmState.completedChallenges.length}
                 selectedLevelNumber={selectedMapLevel}
                 onSelectLevel={setSelectedMapLevel}
                 onPlayLevel1={() =>
@@ -1193,6 +1272,7 @@ export default function App() {
                 onPlayLevel6={() =>
                   handleEnterLevel6(level6Completed ? 1 : nextIncompleteL6Stage)
                 }
+                onPlayAtmMission={handleEnterAtmMission}
               />
             </div>
           )}
@@ -1200,6 +1280,7 @@ export default function App() {
           {activeView === 'practice' && (
             <PracticeArena
               progress={progress}
+              onLaunchAtmMission={handleEnterAtmMission}
               onLaunchStage={(level, stage) =>
                 level === 6
                   ? handleEnterLevel6(stage)
@@ -1395,6 +1476,19 @@ export default function App() {
               onSolveCodePuzzle={handleSolveL6CodePuzzle}
               onBossVictory={handleL6BossVictory}
               onSpendCoins={handleSpendCoins}
+              onSound={triggerSound}
+            />
+          )}
+
+          {activeView === 'special-atm' && atmUnlocked && (
+            <AtmMissionView
+              playerName={progress.playerName?.trim() || 'C Explorer'}
+              coins={getPlayerCoins(progress)}
+              missionState={atmState}
+              onSolveChallenge={handleSolveAtmChallenge}
+              onUnlockHint={handleUnlockAtmHint}
+              onBackToMap={() => setActiveView('map')}
+              onViewAchievements={() => setActiveView('achievements')}
               onSound={triggerSound}
             />
           )}

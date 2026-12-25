@@ -1,4 +1,5 @@
-import { ArrowRight, Check, Crown, Lock, Play, ShieldAlert } from 'lucide-react';
+import { ArrowRight, Check, Crown, Landmark, Lock, Play, ShieldAlert, Sparkles } from 'lucide-react';
+import { ATM_MISSION_META } from '../data/atmMission';
 import { ROADMAP_LEVELS } from '../data/roadmap';
 import type { RoadmapLevel } from '../types/quest';
 
@@ -9,6 +10,8 @@ interface QuestMapBoardProps {
   level4Completed: boolean;
   level5Completed: boolean;
   level6Completed: boolean;
+  atmCompleted: boolean;
+  atmChallengesSolved: number;
   selectedLevelNumber: number;
   onSelectLevel: (levelNumber: number) => void;
   onPlayLevel1: () => void;
@@ -17,6 +20,7 @@ interface QuestMapBoardProps {
   onPlayLevel4: () => void;
   onPlayLevel5: () => void;
   onPlayLevel6: () => void;
+  onPlayAtmMission: () => void;
 }
 
 const TOTAL_LEVELS = ROADMAP_LEVELS.length;
@@ -200,6 +204,8 @@ export function QuestMapBoard({
   level4Completed,
   level5Completed,
   level6Completed,
+  atmCompleted,
+  atmChallengesSolved,
   selectedLevelNumber,
   onSelectLevel,
   onPlayLevel1,
@@ -208,7 +214,16 @@ export function QuestMapBoard({
   onPlayLevel4,
   onPlayLevel5,
   onPlayLevel6,
+  onPlayAtmMission,
 }: QuestMapBoardProps) {
+  const isAtmSelected = selectedLevelNumber === 0;
+  const atmUnlocked =
+    level1Completed &&
+    level2Completed &&
+    level3Completed &&
+    level4Completed &&
+    level5Completed &&
+    level6Completed;
   const selectedLevel =
     ROADMAP_LEVELS.find((l) => l.number === selectedLevelNumber) ?? ROADMAP_LEVELS[0];
   const selectedState = getNodeState(
@@ -783,6 +798,61 @@ export function QuestMapBoard({
               </button>
             );
           })}
+
+          {/* Special Mission Bridge Node (ATM Simulator) right on the Bridge between Level 6 & 7 */}
+          <button
+            type="button"
+            onClick={() => onSelectLevel(0)}
+            onDoubleClick={() => {
+              if (atmUnlocked) onPlayAtmMission();
+            }}
+            style={{
+              left: `${(756 / MAP_W) * 100}%`,
+              top: `${(336 / MAP_H) * 100}%`,
+            }}
+            aria-label={`Special Mission: ATM Simulator (${atmCompleted ? 'completed' : atmUnlocked ? 'unlocked' : 'locked'})`}
+            className="group absolute -translate-x-1/2 -translate-y-1/2 focus-visible:outline-none"
+          >
+            <span
+              className={`pointer-events-none absolute bottom-full left-1/2 mb-3.5 whitespace-nowrap -translate-x-1/2 rounded-md border px-2 py-0.5 text-center text-[9.5px] font-bold leading-tight shadow-md ${
+                atmCompleted
+                  ? 'border-emerald-400/70 bg-[#0B1121]/95 text-emerald-200'
+                  : atmUnlocked
+                    ? 'border-sky-300/85 bg-[#0B1121]/95 text-sky-200'
+                    : 'border-slate-500/50 bg-[#0B1121]/92 text-slate-200'
+              }`}
+            >
+              ATM Bridge ★
+            </span>
+            {atmUnlocked && !atmCompleted && (
+              <span
+                aria-hidden="true"
+                className="animate-cq-float-slow pointer-events-none absolute bottom-full left-1/2 mb-10 -translate-x-1/2 text-sky-300 drop-shadow-[0_2px_8px_rgba(56,189,248,0.95)]"
+              >
+                <Sparkles className="h-4.5 w-4.5" />
+              </span>
+            )}
+            <span
+              className={`relative flex h-10 w-10 items-center justify-center rounded-xl border-2 transition-transform duration-200 group-hover:scale-110 group-focus-visible:ring-4 group-focus-visible:ring-sky-300/70 lg:h-11 lg:w-11 ${
+                atmCompleted
+                  ? 'border-emerald-200 bg-gradient-to-b from-emerald-400 to-emerald-700 text-white shadow-[0_0_24px_rgba(16,185,129,0.75)]'
+                  : atmUnlocked
+                    ? 'border-sky-200 bg-gradient-to-br from-sky-400 via-blue-500 to-violet-600 text-white shadow-[0_0_26px_rgba(56,189,248,0.9)]'
+                    : 'border-slate-300/70 bg-gradient-to-b from-slate-700 to-slate-900 text-slate-300 shadow-[0_6px_14px_rgba(0,0,0,0.65)]'
+              } ${isAtmSelected ? 'scale-110 ring-4 ring-white/85' : ''}`}
+            >
+              <Landmark className="h-5 w-5" aria-hidden="true" />
+              {atmCompleted ? (
+                <span className="absolute -right-1.5 -top-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 border-[#0D1A3B] bg-emerald-400 text-slate-950">
+                  <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
+                </span>
+              ) : !atmUnlocked ? (
+                <span className="absolute -top-2.5 left-1/2 flex h-4.5 w-4.5 -translate-x-1/2 items-center justify-center rounded-full border border-slate-300/80 bg-slate-900 text-slate-200">
+                  <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                </span>
+              ) : null}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -949,10 +1019,105 @@ export function QuestMapBoard({
               </div>
             );
           })}
+
+          {/* Mobile Special Mission ATM Bridge Pill placed cleanly between Level 6 & 7 */}
+          {(() => {
+            const p6 = getMobileNodePos(5);
+            const p7 = getMobileNodePos(6);
+            const bx = (p6.x + p7.x) / 2;
+            const by = (p6.y + p7.y) / 2;
+            return (
+              <div
+                style={{
+                  left: `${(bx / 360) * 100}%`,
+                  top: `${(by / MOBILE_CANVAS_H) * 100}%`,
+                }}
+                className="absolute -translate-x-1/2 -translate-y-1/2"
+              >
+                <button
+                  type="button"
+                  onClick={() => onSelectLevel(0)}
+                  aria-label={`Special Mission: ATM Simulator (${atmCompleted ? 'completed' : atmUnlocked ? 'unlocked' : 'locked'})`}
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border-2 px-2.5 py-1.5 text-[10px] font-bold shadow-lg transition-transform ${
+                    atmCompleted
+                      ? 'border-emerald-200 bg-gradient-to-r from-emerald-500 to-teal-600 text-white'
+                      : atmUnlocked
+                        ? 'border-sky-200 bg-gradient-to-r from-sky-500 to-violet-600 text-white shadow-[0_0_20px_rgba(56,189,248,0.7)]'
+                        : 'border-slate-400/60 bg-slate-800/95 text-slate-300'
+                  } ${isAtmSelected ? 'scale-105 ring-4 ring-white/85' : ''}`}
+                >
+                  {atmCompleted ? (
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : atmUnlocked ? (
+                    <Landmark className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>ATM Mission ★</span>
+                </button>
+              </div>
+            );
+          })()}
         </div>
       </div>
 
-      {/* Selected Level Inspector Card */}
+      {/* Selected Level / Special Mission Inspector Card */}
+      {isAtmSelected ? (
+        <div className="flex flex-col gap-5 rounded-2xl border border-sky-400/45 bg-gradient-to-br from-[#132554] via-[#131C42] to-[#0C152B] p-5 shadow-[0_18px_50px_-20px_rgba(56,189,248,0.35)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1 font-bold uppercase tracking-wide text-violet-300">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                Special Mission · Bridge L6 → L7
+              </span>
+              <span className="text-slate-500">·</span>
+              <span className="text-slate-300">
+                {ATM_MISSION_META.difficultyLabel} · {ATM_MISSION_META.estimatedMinutes} min
+              </span>
+              <span className="text-slate-500">·</span>
+              <span className="font-mono tabular-nums text-emerald-300">
+                +{ATM_MISSION_META.totalXp} XP
+              </span>
+            </div>
+
+            <h3 className="font-display mt-1.5 text-xl font-bold text-white sm:text-2xl">
+              {ATM_MISSION_META.title}
+            </h3>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-300">
+              {ATM_MISSION_META.story}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-sky-200/90">
+              <span>• PIN Verification (30 XP)</span>
+              <span>• ATM Operations (50 XP)</span>
+              <span>• Smart ATM Validation (70 XP)</span>
+              <span>• {atmChallengesSolved}/3 Completed</span>
+            </div>
+            <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-amber-300">
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Badge Reward: ATM Master (+25 bonus coins)</span>
+            </p>
+          </div>
+
+          <div className="shrink-0">
+            {atmUnlocked ? (
+              <button
+                type="button"
+                onClick={onPlayAtmMission}
+                className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-sky-500 to-violet-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-sky-500/25 transition-all hover:-translate-y-0.5 hover:brightness-110 sm:w-auto"
+              >
+                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                <span>{atmCompleted ? 'Replay ATM Mission' : 'Enter ATM Mission'}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-2 rounded-xl border border-slate-400/20 bg-slate-800/80 px-5 py-3 text-sm font-semibold text-slate-400">
+                <Lock className="h-4 w-4" aria-hidden="true" />
+                <span>Locked · Complete Level 6 &amp; Boss first</span>
+              </span>
+            )}
+          </div>
+        </div>
+      ) : (
       <div className="cq-panel-featured flex flex-col gap-5 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -1097,6 +1262,7 @@ export function QuestMapBoard({
           )}
         </div>
       </div>
+      )}
     </section>
   );
 }

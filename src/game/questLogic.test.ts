@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateCCode } from './cEvaluator';
+import { evaluateAtmChallenge, evaluateCCode } from './cEvaluator';
 import {
   DEFAULT_PROGRESS,
   EXTRA_HEART_COST_COINS,
@@ -13,7 +13,11 @@ import {
   computeWatchPercent,
   didRankUp,
   formatTimeMmSs,
+  getAtmMissionState,
   getEarnedCoins,
+  isAtmMissionCompleted,
+  isAtmMissionUnlocked,
+  markAtmChallengeCompleted,
   getLevel2State,
   getLevel3State,
   getLevel4State,
@@ -85,6 +89,7 @@ import {
   LEVEL6_MCQS,
   LEVEL6_SWITCH_ASSEMBLY_LINES,
 } from '../data/level6';
+import { ATM_CHALLENGES, ATM_MISSION_META } from '../data/atmMission';
 
 test('cEvaluator accepts valid Hello C solution', () => {
   const challenge = LEVEL1_CODING_CHALLENGES[0];
@@ -772,3 +777,99 @@ test('Level 6 stays strictly locked until Levels 1 through 5 are completed', () 
   });
   assert.equal(isLevel6Completed(l6Done), true);
 });
+
+test('ATM Simulator Special Mission evaluates all 3 challenges and rejects starters, hardcoding, and loops', () => {
+  assert.equal(ATM_CHALLENGES.length, 3);
+  assert.deepEqual(
+    ATM_CHALLENGES.map((c) => ({ id: c.id, difficulty: c.difficulty, xp: c.xp })),
+    [
+      { id: 'atm-c1-pin', difficulty: 'Easy', xp: 30 },
+      { id: 'atm-c2-ops', difficulty: 'Medium', xp: 50 },
+      { id: 'atm-c3-smart', difficulty: 'Hard', xp: 70 },
+    ]
+  );
+
+  for (const ch of ATM_CHALLENGES) {
+    const pass = evaluateAtmChallenge(ch.solutionCode, ch);
+    assert.equal(
+      pass.success,
+      true,
+      `Expected ${ch.id} solution to pass all tests: ${pass.feedback} | ${pass.testResults
+        .filter((r) => !r.passed)
+        .map((r) => `${r.label}: ${r.reason} (stdout="${r.stdout}")`)
+        .join('; ')}`
+    );
+    assert.equal(pass.passedCount, pass.totalCount);
+
+    const starterFail = evaluateAtmChallenge(ch.starterCode, ch);
+    assert.equal(starterFail.success, false, `Expected ${ch.id} starter to fail`);
+  }
+
+  // Reject hardcoded Access Granted on Challenge 1
+  const hardcodedPin = evaluateAtmChallenge(
+    `#include <stdio.h>\nint main() { int pin; scanf("%d", &pin); if (pin >= 0) printf("Access Granted"); return 0; }`,
+    ATM_CHALLENGES[0]
+  );
+  assert.equal(hardcodedPin.success, false);
+
+  // Reject loops (Level 1-6 only rule)
+  const loopCode = evaluateAtmChallenge(
+    `#include <stdio.h>\nint main() { int pin; scanf("%d", &pin); while(1) { printf("Access Granted"); } return 0; }`,
+    ATM_CHALLENGES[0]
+  );
+  assert.equal(loopCode.success, false);
+  assert.ok(loopCode.errors.some((e) => e.toLowerCase().includes('loops')));
+});
+
+test('ATM Simulator stays locked until Level 6 & Boss are done and prevents duplicate rewards', () => {
+  assert.equal(isAtmMissionUnlocked(DEFAULT_PROGRESS), false);
+  assert.equal(isAtmMissionCompleted(DEFAULT_PROGRESS), false);
+
+  const l1 = {
+    ...DEFAULT_PROGRESS,
+    level1CompletedStages: [1, 2, 3, 4, 5] as (1 | 2 | 3 | 4 | 5)[],
+    bossDefeated: true,
+  };
+  const l2 = markLevel2StageCompleted(l1, 5, 80, 'l2_vault_breaker', { bossDefeated: true });
+  const l3 = markLevel3StageCompleted(l2, 5, 80, 'l3_compiler_victor', { bossDefeated: true });
+  const l4 = markLevel4StageCompleted(l3, 5, 150, 'l4_conversation_master', { bossDefeated: true });
+  const l5 = markLevel5StageCompleted(l4, 5, 80, 'l5_operator_champion', { bossDefeated: true });
+  const l6Partial = markLevel6StageCompleted(l5, 4, 200);
+  assert.equal(isAtmMissionUnlocked(l6Partial), false);
+
+  const l6Done = markLevel6StageCompleted(l6Partial, 5, 80, 'l6_decision_champion', {
+    bossDefeated: true,
+  });
+  assert.equal(isAtmMissionUnlocked(l6Done), true);
+  assert.equal(isAtmMissionCompleted(l6Done), false);
+
+  const startXp = l6Done.xp;
+  const startCoins = getPlayerCoins(l6Done);
+
+  // Challenge 1: +30 XP
+  const c1 = markAtmChallengeCompleted(l6Done, 'atm-c1-pin', 30, 3, ATM_MISSION_META.badgeId);
+  assert.equal(c1.newlyEarnedXp, 30);
+  assert.equal(c1.missionJustCompleted, false);
+  assert.equal(c1.progress.xp, startXp + 30);
+
+  // Replay Challenge 1: zero duplicate XP
+  const c1Replay = markAtmChallengeCompleted(c1.progress, 'atm-c1-pin', 30, 3, ATM_MISSION_META.badgeId);
+  assert.equal(c1Replay.newlyEarnedXp, 0);
+  assert.equal(c1Replay.progress.xp, startXp + 30);
+
+  // Challenge 2: +50 XP
+  const c2 = markAtmChallengeCompleted(c1.progress, 'atm-c2-ops', 50, 3, ATM_MISSION_META.badgeId);
+  assert.equal(c2.newlyEarnedXp, 50);
+  assert.equal(c2.missionJustCompleted, false);
+
+  // Challenge 3: +70 XP + ATM Master badge (+25 bonus coins)
+  const c3 = markAtmChallengeCompleted(c2.progress, 'atm-c3-smart', 70, 3, ATM_MISSION_META.badgeId);
+  assert.equal(c3.newlyEarnedXp, 70);
+  assert.equal(c3.missionJustCompleted, true);
+  assert.equal(c3.progress.xp, startXp + 150);
+  assert.ok(c3.progress.unlockedBadges.includes('atm_master'));
+  assert.equal(isAtmMissionCompleted(c3.progress), true);
+  assert.equal(getAtmMissionState(c3.progress).completedChallenges.length, 3);
+  assert.equal(getPlayerCoins(c3.progress), startCoins + 75 + 25);
+});
+

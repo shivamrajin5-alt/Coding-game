@@ -14,7 +14,10 @@ interface GameSidebarProps {
 }
 
 const NAV_ITEMS: {
-  id: Exclude<AppView, 'level1' | 'level2' | 'level3' | 'level4' | 'level5' | 'level6'>;
+  id: Exclude<
+    AppView,
+    'level1' | 'level2' | 'level3' | 'level4' | 'level5' | 'level6' | 'special-atm'
+  >;
   label: string;
   icon: typeof Home;
   iconColor: string;
@@ -34,7 +37,8 @@ export function GameSidebar({ activeView, onSelectView }: GameSidebarProps) {
     activeView === 'level3' ||
     activeView === 'level4' ||
     activeView === 'level5' ||
-    activeView === 'level6'
+    activeView === 'level6' ||
+    activeView === 'special-atm'
       ? 'map'
       : activeView;
 

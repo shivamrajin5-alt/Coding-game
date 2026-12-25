@@ -469,6 +469,18 @@ export const LEVEL6_BADGES: AchievementBadge[] = [
   },
 ];
 
+export const SPECIAL_MISSION_BADGES: AchievementBadge[] = [
+  {
+    id: 'atm_master',
+    title: 'ATM Master',
+    description:
+      'Built Ashish’s complete single-run ATM Simulator with PIN verification, operations, and smart validations.',
+    xpBonus: 150,
+    unlockedWhen: 'Complete all 3 challenges in ATM Simulator Special Mission',
+    level: 'special',
+  },
+];
+
 export const ALL_BADGES: AchievementBadge[] = [
   ...LEVEL1_BADGES,
   ...LEVEL2_BADGES,
@@ -476,4 +488,5 @@ export const ALL_BADGES: AchievementBadge[] = [
   ...LEVEL4_BADGES,
   ...LEVEL5_BADGES,
   ...LEVEL6_BADGES,
+  ...SPECIAL_MISSION_BADGES,
 ];

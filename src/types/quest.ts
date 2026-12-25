@@ -16,7 +16,8 @@ export type AppView =
   | 'level3'
   | 'level4'
   | 'level5'
-  | 'level6';
+  | 'level6'
+  | 'special-atm';
 
 export interface VideoChapter {
   id: string;
@@ -163,7 +164,7 @@ export interface AchievementBadge {
   description: string;
   xpBonus: number;
   unlockedWhen: string;
-  level?: LevelId;
+  level?: LevelId | 'special';
 }
 
 export interface EvalResult {
@@ -213,4 +214,71 @@ export interface PlayerProgress {
   level4?: LevelProgressState;
   level5?: LevelProgressState;
   level6?: LevelProgressState;
+  atmMission?: SpecialMissionProgress;
 }
+
+export interface SpecialMissionProgress {
+  completedChallenges: string[];
+  missionCompleted: boolean;
+  unlockedHints: string[];
+  completedAt?: string;
+}
+
+export interface AtmTestCase {
+  id: string;
+  label: string;
+  inputs: (string | number)[];
+  expectedDescription: string;
+  /** Every group in this array must have at least one case-insensitive substring match in stdout */
+  expectedAnyGroups: string[][];
+  /** Optional substrings that must NOT appear in stdout (case-insensitive) */
+  forbiddenSubstrings?: string[];
+}
+
+export interface AtmChallenge {
+  id: string;
+  number: 1 | 2 | 3;
+  difficulty: QuestionDifficulty;
+  title: string;
+  shortTitle: string;
+  xp: number;
+  summary: string;
+  prompt: string;
+  requirements: string[];
+  concepts: string[];
+  starterTip: string;
+  hint: string;
+  starterCode: string;
+  solutionCode: string;
+  requiredSyntax?: {
+    requireScanf?: boolean;
+    requireBranch?: boolean;
+    requireArithmetic?: boolean;
+    requireBalanceInit?: number;
+  };
+  testCases: AtmTestCase[];
+}
+
+export interface AtmTestCaseResult {
+  id: string;
+  label: string;
+  inputs: (string | number)[];
+  expectedDescription: string;
+  stdout: string;
+  passed: boolean;
+  reason?: string;
+}
+
+export interface AtmEvalResult {
+  success: boolean;
+  errors: string[];
+  checklist: {
+    label: string;
+    passed: boolean;
+  }[];
+  testResults: AtmTestCaseResult[];
+  passedCount: number;
+  totalCount: number;
+  feedback: string;
+}
+
