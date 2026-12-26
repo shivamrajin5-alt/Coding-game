@@ -43,6 +43,7 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
   level4: { ...DEFAULT_LEVEL_STATE },
   level5: { ...DEFAULT_LEVEL_STATE },
   level6: { ...DEFAULT_LEVEL_STATE },
+  level7: { ...DEFAULT_LEVEL_STATE },
   atmMission: {
     completedChallenges: [],
     missionCompleted: false,
@@ -104,6 +105,10 @@ export function getLevel5State(progress: PlayerProgress): LevelProgressState {
 
 export function getLevel6State(progress: PlayerProgress): LevelProgressState {
   return sanitizeLevelState(progress.level6);
+}
+
+export function getLevel7State(progress: PlayerProgress): LevelProgressState {
+  return sanitizeLevelState(progress.level7);
 }
 
 export function markLevel2StageCompleted(
@@ -261,6 +266,37 @@ export function markLevel6StageCompleted(
   };
 }
 
+export function markLevel7StageCompleted(
+  progress: PlayerProgress,
+  stage: StageId,
+  xpReward: number,
+  badgeId?: string,
+  patch?: Partial<LevelProgressState>
+): PlayerProgress {
+  const l7 = getLevel7State(progress);
+  const alreadyDone = l7.completedStages.includes(stage);
+  const completedStages = alreadyDone
+    ? l7.completedStages
+    : [...l7.completedStages, stage].sort((a, b) => a - b);
+
+  const unlockedBadges =
+    badgeId && !progress.unlockedBadges.includes(badgeId)
+      ? [...progress.unlockedBadges, badgeId]
+      : progress.unlockedBadges;
+
+  return {
+    ...progress,
+    xp: alreadyDone ? progress.xp : progress.xp + xpReward,
+    streak: alreadyDone ? progress.streak : progress.streak + 1,
+    unlockedBadges,
+    level7: {
+      ...l7,
+      ...patch,
+      completedStages,
+    },
+  };
+}
+
 export const HINT_COST_COINS = 150;
 export const EXTRA_HEART_COST_COINS = 100;
 
@@ -373,6 +409,22 @@ export function isLevel6Unlocked(progress: PlayerProgress): boolean {
 export function isLevel6Completed(progress: PlayerProgress): boolean {
   const l6 = getLevel6State(progress);
   return Boolean(l6.bossDefeated || l6.completedStages.includes(5));
+}
+
+export function isLevel7Unlocked(progress: PlayerProgress): boolean {
+  return (
+    isLevel1Completed(progress) &&
+    isLevel2Completed(progress) &&
+    isLevel3Completed(progress) &&
+    isLevel4Completed(progress) &&
+    isLevel5Completed(progress) &&
+    isLevel6Completed(progress)
+  );
+}
+
+export function isLevel7Completed(progress: PlayerProgress): boolean {
+  const l7 = getLevel7State(progress);
+  return Boolean(l7.bossDefeated || l7.completedStages.includes(5));
 }
 
 export function isAtmMissionUnlocked(progress: PlayerProgress): boolean {
@@ -621,6 +673,7 @@ export function loadProgress(): PlayerProgress {
       level4: getLevel4State({ ...DEFAULT_PROGRESS, ...parsed }),
       level5: getLevel5State({ ...DEFAULT_PROGRESS, ...parsed }),
       level6: getLevel6State({ ...DEFAULT_PROGRESS, ...parsed }),
+      level7: getLevel7State({ ...DEFAULT_PROGRESS, ...parsed }),
       atmMission: getAtmMissionState({ ...DEFAULT_PROGRESS, ...parsed }),
     };
   } catch {

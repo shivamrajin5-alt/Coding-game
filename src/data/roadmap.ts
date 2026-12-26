@@ -75,12 +75,13 @@ export const ROADMAP_LEVELS: RoadmapLevel[] = [
   {
     number: 7,
     title: 'Loops & Iterations',
-    subtitle: 'Automate repeated work using for, while, do-while loops, break, and continue.',
+    subtitle: 'Automate repeated work with for, while, do-while, break, continue, and nested loops.',
     difficulty: 'Easy',
     estimatedMinutes: 25,
-    xpReward: 1500,
+    xpReward: 930,
     status: 'locked',
-    topics: ['for, while, do-while', 'break & continue', 'Loop control logic'],
+    topics: ['for, while & do-while', 'break & continue', 'Nested loops (7 x 100)'],
+    specialChallenge: '3-Round Infinite Looper Boss',
   },
   {
     number: 8,
@@ -469,6 +470,49 @@ export const LEVEL6_BADGES: AchievementBadge[] = [
   },
 ];
 
+export const LEVEL7_BADGES: AchievementBadge[] = [
+  {
+    id: 'l7_video_explorer',
+    title: 'Loop Story Watcher',
+    description: 'Watched the full Ashish Ke 100 Chakkar — Loops animated lesson.',
+    xpBonus: 150,
+    unlockedWhen: 'Complete Level 7 · Stage 1',
+    level: 7,
+  },
+  {
+    id: 'l7_loop_scholar',
+    title: 'Iteration Scholar',
+    description: 'Scored 6/9 or higher on the Easy & Medium Loops quiz.',
+    xpBonus: 200,
+    unlockedWhen: 'Score 6/9+ in Level 7 · Stage 2',
+    level: 7,
+  },
+  {
+    id: 'l7_iteration_smith',
+    title: 'Loop Builder',
+    description: 'Solved for, while, and nested loop coding challenges cleanly.',
+    xpBonus: 300,
+    unlockedWhen: 'Solve all 3 coding challenges in Level 7 · Stage 3',
+    level: 7,
+  },
+  {
+    id: 'l7_loop_architect',
+    title: 'Loop Flow Architect',
+    description: 'Ordered all 6 loop tools and assembled the round-13 skipper loop.',
+    xpBonus: 200,
+    unlockedWhen: 'Complete both puzzles in Level 7 · Stage 4',
+    level: 7,
+  },
+  {
+    id: 'l7_loop_champion',
+    title: 'Level 7 Champion',
+    description: 'Defeated The Infinite Looper across all 3 iteration boss rounds.',
+    xpBonus: 80,
+    unlockedWhen: 'Defeat the Level 7 Boss in Stage 5',
+    level: 7,
+  },
+];
+
 export const SPECIAL_MISSION_BADGES: AchievementBadge[] = [
   {
     id: 'atm_master',
@@ -488,5 +532,6 @@ export const ALL_BADGES: AchievementBadge[] = [
   ...LEVEL4_BADGES,
   ...LEVEL5_BADGES,
   ...LEVEL6_BADGES,
+  ...LEVEL7_BADGES,
   ...SPECIAL_MISSION_BADGES,
 ];

@@ -23,6 +23,7 @@ import {
   getLevel4State,
   getLevel5State,
   getLevel6State,
+  getLevel7State,
   getPlayerCoins,
   getPlayerRank,
   isLevel1Completed,
@@ -36,12 +37,15 @@ import {
   isLevel5Unlocked,
   isLevel6Completed,
   isLevel6Unlocked,
+  isLevel7Completed,
+  isLevel7Unlocked,
   isStageUnlocked,
   markLevel2StageCompleted,
   markLevel3StageCompleted,
   markLevel4StageCompleted,
   markLevel5StageCompleted,
   markLevel6StageCompleted,
+  markLevel7StageCompleted,
   markStageCompleted,
   moveArrayItem,
   seededShuffle,
@@ -89,6 +93,13 @@ import {
   LEVEL6_MCQS,
   LEVEL6_SWITCH_ASSEMBLY_LINES,
 } from '../data/level6';
+import {
+  LEVEL7_BOSS_QUESTIONS,
+  LEVEL7_CODING_CHALLENGES,
+  LEVEL7_LOOP_ASSEMBLY_LINES,
+  LEVEL7_LOOP_FLOW_ITEMS,
+  LEVEL7_MCQS,
+} from '../data/level7';
 import { ATM_CHALLENGES, ATM_HINT_COST_COINS, ATM_MISSION_META } from '../data/atmMission';
 
 test('cEvaluator accepts valid Hello C solution', () => {
@@ -889,4 +900,113 @@ test('ATM Simulator stays locked until Level 6 & Boss are done and prevents dupl
   assert.equal(getAtmMissionState(c3.progress).completedChallenges.length, 3);
   assert.equal(getPlayerCoins(c3.progress), startCoins + 75 + 25);
 });
+
+test('level 7 loops MCQs, coding challenges, do-while, continue/break, puzzles, and boss work accurately', () => {
+  const l7Diffs = LEVEL7_MCQS.map((q) => q.difficulty);
+  assert.equal(LEVEL7_MCQS.length, 9);
+  assert.ok(l7Diffs.includes('Easy'));
+  assert.ok(l7Diffs.includes('Medium'));
+  assert.ok(!l7Diffs.includes('Hard'));
+
+  for (const ch of LEVEL7_CODING_CHALLENGES) {
+    const pass = evaluateCCode(ch.solutionCode, ch);
+    assert.equal(pass.success, true, `Expected ${ch.id} solution to pass: ${pass.errors.join('; ')}`);
+    const failStarter = evaluateCCode(ch.starterCode, ch);
+    assert.equal(failStarter.success, false, `Expected ${ch.id} starter code to fail before solving`);
+  }
+
+  // Verify do-while runs at least once even when initial condition is false
+  const doWhileFalse = evaluateCCode(
+    `#include <stdio.h>\nint main() { int i = 10; do { printf("%d", i); i++; } while (i <= 5); return 0; }`,
+    { ...LEVEL7_CODING_CHALLENGES[1], expectedOutput: '10', requiredChecks: {} }
+  );
+  assert.equal(doWhileFalse.success, true);
+  assert.equal(doWhileFalse.stdout, '10');
+
+  // Verify continue + break semantics inside a for loop
+  const continueBreak = evaluateCCode(
+    `#include <stdio.h>\nint main() { for (int i = 1; i <= 5; i++) { if (i == 2) continue; if (i == 4) break; printf("%d ", i); } return 0; }`,
+    { ...LEVEL7_CODING_CHALLENGES[0], expectedOutput: '1 3', requiredChecks: {} }
+  );
+  assert.equal(continueBreak.success, true);
+  assert.equal(continueBreak.stdout.trim(), '1 3');
+
+  // Verify infinite loop protection stops cleanly with an error
+  const infiniteLoop = evaluateCCode(
+    `#include <stdio.h>\nint main() { int i = 1; while (i <= 5) { printf("%d ", i); } return 0; }`,
+    { ...LEVEL7_CODING_CHALLENGES[1], expectedOutput: '1 2 3 4', requiredChecks: {} }
+  );
+  assert.equal(infiniteLoop.success, false);
+  assert.ok(infiniteLoop.errors.some((e) => e.toLowerCase().includes('infinite loop')));
+
+  assert.equal(
+    checkOrderMatch(
+      LEVEL7_LOOP_FLOW_ITEMS.map((i) => i.id),
+      LEVEL7_LOOP_FLOW_ITEMS
+    ).allCorrect,
+    true
+  );
+  assert.equal(
+    checkOrderMatch(
+      LEVEL7_LOOP_ASSEMBLY_LINES.map((i) => i.id),
+      LEVEL7_LOOP_ASSEMBLY_LINES
+    ).allCorrect,
+    true
+  );
+
+  assert.equal(LEVEL7_BOSS_QUESTIONS.length, 3);
+  assert.equal(computeBossRewardXp(LEVEL7_BOSS_QUESTIONS), 80);
+  assert.deepEqual(
+    LEVEL7_BOSS_QUESTIONS.map((q) => ({
+      round: q.roundLabel,
+      xp: q.xp,
+      difficulty: q.difficulty,
+    })),
+    [
+      { round: 'Round 1', xp: 20, difficulty: 'Easy' },
+      { round: 'Round 2', xp: 30, difficulty: 'Medium' },
+      { round: 'Round 3', xp: 30, difficulty: 'Medium' },
+    ]
+  );
+
+  const afterL7S1 = markLevel7StageCompleted(DEFAULT_PROGRESS, 1, 150, 'l7_video_explorer', {
+    videoWatched: true,
+  });
+  assert.equal(afterL7S1.xp, 150);
+  assert.equal(getLevel7State(afterL7S1).completedStages.includes(1), true);
+  assert.ok(afterL7S1.unlockedBadges.includes('l7_video_explorer'));
+  const repeated = markLevel7StageCompleted(afterL7S1, 1, 150, 'l7_video_explorer');
+  assert.equal(repeated.xp, 150);
+});
+
+test('Level 7 stays strictly locked until Levels 1 through 6 are completed', () => {
+  assert.equal(isLevel7Unlocked(DEFAULT_PROGRESS), false);
+  assert.equal(isLevel7Completed(DEFAULT_PROGRESS), false);
+
+  const l1 = {
+    ...DEFAULT_PROGRESS,
+    level1CompletedStages: [1, 2, 3, 4, 5] as (1 | 2 | 3 | 4 | 5)[],
+    bossDefeated: true,
+  };
+  const l2 = markLevel2StageCompleted(l1, 5, 80, 'l2_vault_breaker', { bossDefeated: true });
+  const l3 = markLevel3StageCompleted(l2, 5, 80, 'l3_compiler_victor', { bossDefeated: true });
+  const l4 = markLevel4StageCompleted(l3, 5, 150, 'l4_conversation_master', { bossDefeated: true });
+  const l5 = markLevel5StageCompleted(l4, 5, 80, 'l5_operator_champion', { bossDefeated: true });
+  assert.equal(isLevel7Unlocked(l5), false);
+
+  const l6Partial = markLevel6StageCompleted(l5, 4, 200);
+  assert.equal(isLevel7Unlocked(l6Partial), false);
+
+  const l6Done = markLevel6StageCompleted(l6Partial, 5, 80, 'l6_decision_champion', {
+    bossDefeated: true,
+  });
+  assert.equal(isLevel7Unlocked(l6Done), true);
+  assert.equal(isLevel7Completed(l6Done), false);
+
+  const l7Done = markLevel7StageCompleted(l6Done, 5, 80, 'l7_loop_champion', {
+    bossDefeated: true,
+  });
+  assert.equal(isLevel7Completed(l7Done), true);
+});
+
 

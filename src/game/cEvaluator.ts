@@ -434,7 +434,7 @@ function readBranchBody(src: string, start: number): { body: string; nextIndex: 
     return { body: src.slice(i + 1, closeIdx), nextIndex: closeIdx + 1 };
   }
   // Support chained `else if (...) ...`
-  if (src.slice(i).startsWith('if') && /^if\s*\(/.test(src.slice(i))) {
+  if (/^if\s*\(/.test(src.slice(i))) {
     const openP = src.indexOf('(', i);
     const closeP = findMatchingDelim(src, openP, '(', ')');
     if (closeP !== -1) {
@@ -448,8 +448,53 @@ function readBranchBody(src: string, start: number): { body: string; nextIndex: 
       return { body: src.slice(i, inner.nextIndex), nextIndex: inner.nextIndex };
     }
   }
+  // Support single-statement nested `for (...) ...` or `while (...) ...`
+  if (/^(?:for|while)\s*\(/.test(src.slice(i))) {
+    const openP = src.indexOf('(', i);
+    const closeP = findMatchingDelim(src, openP, '(', ')');
+    if (closeP !== -1) {
+      const inner = readBranchBody(src, closeP + 1);
+      return { body: src.slice(i, inner.nextIndex), nextIndex: inner.nextIndex };
+    }
+  }
   const semi = findStatementEnd(src, i);
   return { body: src.slice(i, Math.min(semi + 1, src.length)), nextIndex: semi + 1 };
+}
+
+function splitForHeader(header: string): [string, string, string] | null {
+  const parts: string[] = [];
+  let cur = '';
+  let inDouble = false;
+  let inSingle = false;
+  let parenDepth = 0;
+
+  for (let i = 0; i < header.length; i += 1) {
+    const ch = header[i];
+    const prev = header[i - 1];
+    if (ch === '"' && !inSingle && prev !== '\\') {
+      inDouble = !inDouble;
+      cur += ch;
+      continue;
+    }
+    if (ch === "'" && !inDouble && prev !== '\\') {
+      inSingle = !inSingle;
+      cur += ch;
+      continue;
+    }
+    if (!inDouble && !inSingle) {
+      if (ch === '(') parenDepth += 1;
+      else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+      else if (ch === ';' && parenDepth === 0) {
+        parts.push(cur.trim());
+        cur = '';
+        continue;
+      }
+    }
+    cur += ch;
+  }
+  parts.push(cur.trim());
+  if (parts.length !== 3) return null;
+  return [parts[0], parts[1], parts[2]];
 }
 
 interface SwitchClause {
@@ -508,10 +553,14 @@ function executeMainStatements(
     body = closeBrace !== -1 ? code.slice(openBrace + 1, closeBrace) : code.slice(openBrace + 1);
   }
 
-  function execSimpleStatement(rawStmt: string): 'break' | 'return' | 'continue' {
+  type ExecStatus = 'next' | 'break' | 'continue' | 'return';
+  const MAX_LOOP_ITERS = 5000;
+
+  function execSimpleStatement(rawStmt: string): ExecStatus {
     const stmt = rawStmt.trim();
-    if (!stmt) return 'continue';
+    if (!stmt) return 'next';
     if (stmt === 'break') return 'break';
+    if (stmt === 'continue') return 'continue';
     if (stmt.startsWith('return')) return 'return';
 
     // Standalone ternary statement: cond ? stmtA : stmtB
@@ -521,18 +570,18 @@ function executeMainStatements(
       if (condVal) {
         return execSimpleStatement(condVal.value !== 0 ? ternary.whenTrue : ternary.whenFalse);
       }
-      return 'continue';
+      return 'next';
     }
 
     // printf(...)
     const printfMatch = /^printf\s*\(([\s\S]*)\)$/.exec(stmt);
     if (printfMatch) {
       const args = splitPrintfArgs(printfMatch[1].trim());
-      if (args.length === 0) return 'continue';
+      if (args.length === 0) return 'next';
       const fmtMatch = /^"((?:\\.|[^"\\])*)"$/.exec(args[0]);
       if (!fmtMatch) {
         errors.push('Place your text inside double quotes "..." inside printf().');
-        return 'continue';
+        return 'next';
       }
       let formatted = unescapeCString(fmtMatch[1]);
       const restArgs = args.slice(1);
@@ -565,7 +614,7 @@ function executeMainStatements(
       });
 
       outputs.push(formatted);
-      return 'continue';
+      return 'next';
     }
 
     // scanf(...)
@@ -575,17 +624,17 @@ function executeMainStatements(
       const args = splitPrintfArgs(scanfMatch[1].trim());
       if (args.length < 2) {
         errors.push('scanf() needs a format specifier and a variable address, e.g. scanf("%d", &age);.');
-        return 'continue';
+        return 'next';
       }
       const fmtMatch = /^"((?:\\.|[^"\\])*)"$/.exec(args[0]);
       if (!fmtMatch) {
         errors.push('Place your format specifier inside double quotes "..." inside scanf().');
-        return 'continue';
+        return 'next';
       }
       const specifiers = [...fmtMatch[1].matchAll(/%(lf|lld|d|f|c|s|u)/g)].map((m) => m[1]);
       if (specifiers.length === 0) {
         errors.push('Add a format specifier like %d, %f, %lf, or %c inside scanf().');
-        return 'continue';
+        return 'next';
       }
       const restArgs = args.slice(1);
       specifiers.forEach((spec, idx) => {
@@ -641,7 +690,7 @@ function executeMainStatements(
           }
         }
       });
-      return 'continue';
+      return 'next';
     }
 
     // Variable declarations: [const] (int|float|double|char) a = 1, b = 2, c
@@ -674,7 +723,7 @@ function executeMainStatements(
           vars[name] = { type: vType, value: 0 };
         }
       }
-      return 'continue';
+      return 'next';
     }
 
     // Increment / decrement statement: love++; love--; ++love; --love;
@@ -689,7 +738,7 @@ function executeMainStatements(
       } else {
         errors.push(`Variable "${name}" is not declared yet before using ${op}.`);
       }
-      return 'continue';
+      return 'next';
     }
 
     // Compound assignment: x += expr, x -= expr, x *= expr, x /= expr, x %= expr
@@ -722,7 +771,7 @@ function executeMainStatements(
           value: existing.type === 'int' || existing.type === 'char' ? Math.trunc(nextVal) : nextVal,
         };
       }
-      return 'continue';
+      return 'next';
     }
 
     // Assignment: x = expr
@@ -745,10 +794,10 @@ function executeMainStatements(
         }
       }
     }
-    return 'continue';
+    return 'next';
   }
 
-  function execBlock(src: string): 'break' | 'return' | 'continue' {
+  function execBlock(src: string): ExecStatus {
     let i = 0;
     while (i < src.length) {
       while (i < src.length && /\s/.test(src[i])) i += 1;
@@ -763,12 +812,121 @@ function executeMainStatements(
         const closeBrace = findMatchingDelim(src, i, '{', '}');
         if (closeBrace === -1) break;
         const status = execBlock(src.slice(i + 1, closeBrace));
-        if (status !== 'continue') return status;
+        if (status !== 'next') return status;
         i = closeBrace + 1;
         continue;
       }
 
       const rest = src.slice(i);
+
+      // for (init; cond; update) { ... }
+      if (/^for\s*\(/.test(rest)) {
+        const openP = src.indexOf('(', i);
+        const closeP = findMatchingDelim(src, openP, '(', ')');
+        if (closeP === -1) break;
+        const header = src.slice(openP + 1, closeP);
+        const parts = splitForHeader(header);
+        const loopBody = readBranchBody(src, closeP + 1);
+        if (!parts) {
+          errors.push('for loop header must have 3 parts separated by semicolons: for (init; condition; update).');
+          i = loopBody.nextIndex;
+          continue;
+        }
+        const [initExpr, condExpr, updateExpr] = parts;
+        if (initExpr) {
+          if (/^(?:const\s+)?(?:unsigned\s+|short\s+|long\s+)*(?:int|float|double|char)\s+/.test(initExpr)) {
+            execSimpleStatement(initExpr);
+          } else {
+            for (const initPart of splitPrintfArgs(initExpr)) {
+              execSimpleStatement(initPart);
+            }
+          }
+        }
+        let iter = 0;
+        while (true) {
+          if (condExpr) {
+            const condVal = evalSimpleExpr(condExpr, vars);
+            if (!condVal || condVal.value === 0) break;
+          }
+          iter += 1;
+          if (iter > MAX_LOOP_ITERS) {
+            errors.push('Infinite loop detected: check your loop condition or update step (like i++).');
+            return 'return';
+          }
+          const status = execBlock(loopBody.body);
+          if (status === 'break') break;
+          if (status === 'return') return 'return';
+          if (updateExpr) {
+            for (const updPart of splitPrintfArgs(updateExpr)) {
+              execSimpleStatement(updPart);
+            }
+          }
+        }
+        i = loopBody.nextIndex;
+        continue;
+      }
+
+      // while (cond) { ... }
+      if (/^while\s*\(/.test(rest)) {
+        const openP = src.indexOf('(', i);
+        const closeP = findMatchingDelim(src, openP, '(', ')');
+        if (closeP === -1) break;
+        const condExpr = src.slice(openP + 1, closeP).trim();
+        const loopBody = readBranchBody(src, closeP + 1);
+        let iter = 0;
+        while (true) {
+          const condVal = evalSimpleExpr(condExpr, vars);
+          if (!condVal || condVal.value === 0) break;
+          iter += 1;
+          if (iter > MAX_LOOP_ITERS) {
+            errors.push('Infinite loop detected: remember to update your while condition variable inside the loop.');
+            return 'return';
+          }
+          const status = execBlock(loopBody.body);
+          if (status === 'break') break;
+          if (status === 'return') return 'return';
+        }
+        i = loopBody.nextIndex;
+        continue;
+      }
+
+      // do { ... } while (cond);
+      if (/^do\b/.test(rest)) {
+        const loopBody = readBranchBody(src, i + 2);
+        let cursor = loopBody.nextIndex;
+        while (cursor < src.length && /\s/.test(src[cursor])) cursor += 1;
+        if (!/^while\s*\(/.test(src.slice(cursor))) {
+          errors.push('Missing while (condition); at the end of your do-while loop.');
+          i = cursor;
+          continue;
+        }
+        const openP = src.indexOf('(', cursor);
+        const closeP = findMatchingDelim(src, openP, '(', ')');
+        if (closeP === -1) break;
+        const condExpr = src.slice(openP + 1, closeP).trim();
+        let afterWhile = closeP + 1;
+        while (afterWhile < src.length && /\s/.test(src[afterWhile])) afterWhile += 1;
+        if (src[afterWhile] !== ';') {
+          errors.push('Missing semicolon ; after while (condition) in your do-while loop.');
+        } else {
+          afterWhile += 1;
+        }
+        let iter = 0;
+        while (true) {
+          iter += 1;
+          if (iter > MAX_LOOP_ITERS) {
+            errors.push('Infinite loop detected inside your do-while loop.');
+            return 'return';
+          }
+          const status = execBlock(loopBody.body);
+          if (status === 'break') break;
+          if (status === 'return') return 'return';
+          const condVal = evalSimpleExpr(condExpr, vars);
+          if (!condVal || condVal.value === 0) break;
+        }
+        i = afterWhile;
+        continue;
+      }
 
       // if (...) { ... } [else if (...) { ... }]* [else { ... }]
       if (/^if\s*\(/.test(rest)) {
@@ -788,7 +946,7 @@ function executeMainStatements(
             if (condVal && condVal.value !== 0) {
               matchedBranch = true;
               const status = execBlock(branch.body);
-              if (status !== 'continue') return status;
+              if (status !== 'next') return status;
             }
           }
           cursor = branch.nextIndex;
@@ -801,7 +959,7 @@ function executeMainStatements(
             const elseBranch = readBranchBody(src, cursor + 4);
             if (!matchedBranch) {
               const status = execBlock(elseBranch.body);
-              if (status !== 'continue') return status;
+              if (status !== 'next') return status;
             }
             cursor = elseBranch.nextIndex;
           }
@@ -849,6 +1007,7 @@ function executeMainStatements(
             for (let c = startIdx; c < clauses.length; c += 1) {
               const status = execBlock(clauses[c].body);
               if (status === 'break') break;
+              if (status === 'continue') return 'continue';
               if (status === 'return') return 'return';
             }
           }
@@ -861,11 +1020,10 @@ function executeMainStatements(
       const semi = findStatementEnd(src, i);
       const stmt = src.slice(i, semi).trim();
       const status = execSimpleStatement(stmt);
-      if (status === 'break') return 'break';
-      if (status === 'return') return 'return';
+      if (status !== 'next') return status;
       i = semi + 1;
     }
-    return 'continue';
+    return 'next';
   }
 
   execBlock(body);
