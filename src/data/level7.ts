@@ -9,7 +9,7 @@ import type {
   VideoChapter,
 } from '../types/quest';
 
-export const LEVEL7_VIDEO_SRC = '/assets/aistudio/L7_Loops_84b0607.mp4';
+export const LEVEL7_VIDEO_SRC = '/assets/aistudio/L7_Loops_84b0a607.mp4';
 export const LEVEL7_VIDEO_DURATION_SEC = 175;
 
 export const LEVEL7_CHAPTERS: VideoChapter[] = [
@@ -126,7 +126,7 @@ export const LEVEL7_KEY_NOTES: ConceptNote[] = [
   },
 ];
 
-// Beginner-friendly Easy & Medium MCQs synced directly to L7_Loops_84b0607.mp4
+// Beginner-friendly Easy & Medium MCQs synced directly to L7_Loops_84b0a607.mp4
 export const LEVEL7_MCQS: McqQuestion[] = [
   {
     id: 'l7-mcq-1',

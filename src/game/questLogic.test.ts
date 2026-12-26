@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { evaluateAtmChallenge, evaluateCCode } from './cEvaluator';
 import {
   DEFAULT_PROGRESS,
@@ -92,6 +94,7 @@ import {
   LEVEL6_FLOW_ITEMS,
   LEVEL6_MCQS,
   LEVEL6_SWITCH_ASSEMBLY_LINES,
+  LEVEL6_VIDEO_SRC,
 } from '../data/level6';
 import {
   LEVEL7_BOSS_QUESTIONS,
@@ -99,7 +102,13 @@ import {
   LEVEL7_LOOP_ASSEMBLY_LINES,
   LEVEL7_LOOP_FLOW_ITEMS,
   LEVEL7_MCQS,
+  LEVEL7_VIDEO_SRC,
 } from '../data/level7';
+import { LEVEL1_VIDEO_SRC } from '../data/level1';
+import { LEVEL2_VIDEO_SRC } from '../data/level2';
+import { LEVEL3_VIDEO_SRC } from '../data/level3';
+import { LEVEL4_VIDEO_SRC } from '../data/level4';
+import { LEVEL5_VIDEO_SRC } from '../data/level5';
 import { ATM_CHALLENGES, ATM_HINT_COST_COINS, ATM_MISSION_META } from '../data/atmMission';
 
 test('cEvaluator accepts valid Hello C solution', () => {
@@ -1007,6 +1016,23 @@ test('Level 7 stays strictly locked until Levels 1 through 6 are completed', () 
     bossDefeated: true,
   });
   assert.equal(isLevel7Completed(l7Done), true);
+});
+
+test('all Level 1-7 videoSrc assets exist in public/ directory', () => {
+  const videoSources = [
+    LEVEL1_VIDEO_SRC,
+    LEVEL2_VIDEO_SRC,
+    LEVEL3_VIDEO_SRC,
+    LEVEL4_VIDEO_SRC,
+    LEVEL5_VIDEO_SRC,
+    LEVEL6_VIDEO_SRC,
+    LEVEL7_VIDEO_SRC,
+  ];
+  for (const src of videoSources) {
+    const filePath = path.resolve(process.cwd(), 'public', src.replace(/^\//, ''));
+    assert.equal(fs.existsSync(filePath), true, `Missing video asset on disk for ${src} (${filePath})`);
+    assert.ok(fs.statSync(filePath).size > 100000, `Video asset ${src} appears empty`);
+  }
 });
 
 
